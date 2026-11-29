@@ -177,11 +177,10 @@
     <string name="menu_screen_wake">Manter a tela ligada</string>
     <string name="menu_scanning">Escaneamento</string>
     <string name="menu_audio">Som</string>
-    <string name="menu_labels_off">Esconder Nomes</string>
-    <string name="menu_labels_on">Mostrar Nomes</string>
-    <string name="menu_turn_off_lockon">Destravar o Mapa</string>
-    <string name="menu_turn_on_lockon">Travar o Mapa</string>
-    <string name="menu_show_old">Todas Desta Sessão</string>
+    <string name="menu_labels">Nomes</string>
+    <string name="menu_clustering">Agrupar</string>
+    <string name="menu_traffic">Tráfego</string>
+    <string name="menu_follow_location">Seguir Localização</string>
     <string name="menu_show_new">Apenas Redes Novas</string>
     <string name="menu_copy_network">Copiar BSSID da rede</string>
     <string name="tts_no_gps_fix">sem localização do GPS</string>
@@ -258,10 +257,6 @@
     <string name="use_wigle_tiles">Use WiGLE OSM tiles</string>
     <string name="wigle_service">WiGLE Wifi Service</string>
     <string name="disable_toast">Desabilitar popups</string>
-    <string name="menu_cluster_off">Desagrupar</string>
-    <string name="menu_cluster_on">Agrupar</string>
-    <string name="menu_traffic_off">Esconder Tráfego</string>
-    <string name="menu_traffic_on">Mostrar Tráfego</string>
     <string name="menu_map_type">Mudar estilo do mapa</string>
     <string name="map_toast_normal">Estilo do Mapa: Normal</string>
     <string name="map_toast_satellite">Estilo do Mapa: Satélite</string>

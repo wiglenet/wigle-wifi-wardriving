@@ -177,11 +177,10 @@
     <string name="menu_screen_wake">Ekran zawsze wł.</string>
     <string name="menu_scanning">Skanowanie</string>
     <string name="menu_audio">Dźwięk</string>
-    <string name="menu_labels_off">Etykiety wył.</string>
-    <string name="menu_labels_on">Etykiety wł.</string>
-    <string name="menu_turn_off_lockon">Moja pozycja</string>
-    <string name="menu_turn_on_lockon">Odblokuj mapę</string>
-    <string name="menu_show_old">Pokaż Bieg &amp; Nowe</string>
+    <string name="menu_labels">Etykiety</string>
+    <string name="menu_clustering">Grupowanie</string>
+    <string name="menu_traffic">Ruch</string>
+    <string name="menu_follow_location">Śledź położenie</string>
     <string name="menu_show_new">Pokaż tylko nowe</string>
     <string name="menu_copy_network">Kopiuj BSSID sieci</string>
     <string name="tts_no_gps_fix">bark pozycji GPS</string>
@@ -258,10 +257,6 @@
     <string name="use_wigle_tiles">Użyj kafelek WiGLE OSM</string>
     <string name="wigle_service">Usługa WiGLE Wifi</string>
     <string name="disable_toast">Wyłącz powiadomienia toast</string>
-    <string name="menu_cluster_off">Grupowanie wyłączone</string>
-    <string name="menu_cluster_on">Grupowanie włączone</string>
-    <string name="menu_traffic_off">Ruch wyłączony</string>
-    <string name="menu_traffic_on">Ruch włączony</string>
     <string name="menu_map_type">Przełącz typ mapy</string>
     <string name="map_toast_normal">Typ mapy: Normalna</string>
     <string name="map_toast_satellite">Typ mapy: Satelitarna</string>

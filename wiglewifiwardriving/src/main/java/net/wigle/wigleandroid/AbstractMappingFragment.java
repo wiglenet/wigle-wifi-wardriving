@@ -290,17 +290,17 @@ public abstract class AbstractMappingFragment extends Fragment {
             final boolean showCluster = prefs.getBoolean(PreferenceKeys.PREF_MAP_CLUSTER, true);
             final boolean showTraffic = prefs.getBoolean(PreferenceKeys.PREF_MAP_TRAFFIC, true);
 
-            String nameLabel = showLabel ? getString(R.string.menu_labels_off) : getString(R.string.menu_labels_on);
-            item = menu.add(0, MENU_LABEL, 0, nameLabel);
-            item.setIcon(android.R.drawable.ic_dialog_info);
+            item = menu.add(0, MENU_LABEL, 0, getString(R.string.menu_labels));
+            item.setCheckable(true);
+            item.setChecked(showLabel);
 
-            String nameCluster = showCluster ? getString(R.string.menu_cluster_off) : getString(R.string.menu_cluster_on);
-            item = menu.add(0, MENU_CLUSTER, 0, nameCluster);
-            item.setIcon(android.R.drawable.ic_menu_add);
+            item = menu.add(0, MENU_CLUSTER, 0, getString(R.string.menu_clustering));
+            item.setCheckable(true);
+            item.setChecked(showCluster);
 
-            String nameTraffic = showTraffic ? getString(R.string.menu_traffic_off) : getString(R.string.menu_traffic_on);
-            item = menu.add(0, MENU_TRAFFIC, 0, nameTraffic);
-            item.setIcon(android.R.drawable.ic_menu_directions);
+            item = menu.add(0, MENU_TRAFFIC, 0, getString(R.string.menu_traffic));
+            item.setCheckable(true);
+            item.setChecked(showTraffic);
 
             item = menu.add(0, MENU_MAP_TYPE, 0, getString(R.string.menu_map_type));
             item.setIcon(R.drawable.map_layer);
@@ -310,13 +310,13 @@ public abstract class AbstractMappingFragment extends Fragment {
             item.setIcon(R.drawable.filter);
             item.setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
 
-            String name = state.locked ? getString(R.string.menu_turn_off_lockon) : getString(R.string.menu_turn_on_lockon);
-            item = menu.add(0, MENU_TOGGLE_LOCK, 0, name);
-            item.setIcon(android.R.drawable.ic_lock_lock);
+            item = menu.add(0, MENU_TOGGLE_LOCK, 0, getString(R.string.menu_follow_location));
+            item.setCheckable(true);
+            item.setChecked(state.locked);
 
-            String nameDB = showNewDBOnly ? getString(R.string.menu_show_old) : getString(R.string.menu_show_new);
-            item = menu.add(0, MENU_TOGGLE_NEWDB, 0, nameDB);
-            item.setIcon(android.R.drawable.ic_menu_edit);
+            item = menu.add(0, MENU_TOGGLE_NEWDB, 0, getString(R.string.menu_show_new));
+            item.setCheckable(true);
+            item.setChecked(showNewDBOnly);
         }
         item = menu.add(0, MENU_WAKELOCK, 0, getString(R.string.menu_screen_wake));
         item.setCheckable(true);
@@ -402,13 +402,14 @@ public abstract class AbstractMappingFragment extends Fragment {
     }
 
     /**
-     * Updates the lock menu item title based on current lock state.
+     * Updates the lock menu item checkbox based on current lock state.
      */
-    protected void updateLockMenuItemTitle() {
+    protected void updateLockMenuItemState() {
         if (menu != null) {
-            MenuItem item = menu.findItem(MENU_TOGGLE_LOCK);
-            String name = state.locked ? getString(R.string.menu_turn_off_lockon) : getString(R.string.menu_turn_on_lockon);
-            item.setTitle(name);
+            final MenuItem item = menu.findItem(MENU_TOGGLE_LOCK);
+            if (item != null) {
+                item.setChecked(state.locked);
+            }
         }
     }
 

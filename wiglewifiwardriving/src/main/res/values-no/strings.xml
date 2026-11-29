@@ -177,11 +177,10 @@
     <string name="menu_screen_wake">Hold skjermen på</string>
     <string name="menu_scanning">Skanning</string>
     <string name="menu_audio">Lyd</string>
-    <string name="menu_labels_off">Etiketter Off</string>
-    <string name="menu_labels_on">Etiketter på</string>
-    <string name="menu_turn_off_lockon">Turn Off Lockon</string>
-    <string name="menu_turn_on_lockon">Turn On Lockon</string>
-    <string name="menu_show_old">Vis Run &amp; New</string>
+    <string name="menu_labels">Etiketter</string>
+    <string name="menu_clustering">Klynging</string>
+    <string name="menu_traffic">Trafikk</string>
+    <string name="menu_follow_location">Følg posisjon</string>
     <string name="menu_show_new">Vis nye Only</string>
     <string name="menu_copy_network">Copy Network BSSID</string>
     <string name="tts_no_gps_fix">Ingen GPS fix</string>
@@ -258,10 +257,6 @@
     <string name="use_wigle_tiles">Use WiGLE OSM tiles</string>
     <string name="wigle_service">WiGLE Wifi Service</string>
     <string name="disable_toast">Deaktiver forgrunnsvinduer</string>
-    <string name="menu_cluster_off">Clustering av</string>
-    <string name="menu_cluster_on">Clustering på</string>
-    <string name="menu_traffic_off">Trafikk av</string>
-    <string name="menu_traffic_on">Trafikk på</string>
     <string name="menu_map_type">Bytt karttype</string>
     <string name="map_toast_normal">Karttype: Normal</string>
     <string name="map_toast_satellite">Karttype: Satellitt</string>

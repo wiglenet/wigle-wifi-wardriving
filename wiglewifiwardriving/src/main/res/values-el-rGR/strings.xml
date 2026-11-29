@@ -177,11 +177,10 @@
     <string name="menu_screen_wake">Διατήρηση οθόνης ενεργής</string>
     <string name="menu_scanning">Σάρωση</string>
     <string name="menu_audio">Ήχος</string>
-    <string name="menu_labels_off">Ετικέτες Ανενεργές</string>
-    <string name="menu_labels_on">Ετικέτες Ενεργές</string>
-    <string name="menu_turn_off_lockon">Απενεργοποίηση Κλειδώματος Στόχου</string>
-    <string name="menu_turn_on_lockon">Ενεργοποίηση Κλειδώματος Στόχου</string>
-    <string name="menu_show_old">Εμφάνιση Διαδρομής &amp; Νέων</string>
+    <string name="menu_labels">Ετικέτες</string>
+    <string name="menu_clustering">Ομαδοποίηση</string>
+    <string name="menu_traffic">Κίνηση</string>
+    <string name="menu_follow_location">Παρακολούθηση θέσης</string>
     <string name="menu_show_new">Εμφάνιση μόνο νέων</string>
     <string name="menu_copy_network">Αντιγραφή BSSID (MAC) Δικτύου</string>
     <string name="tts_no_gps_fix">χωρίς σήμα GPS</string>
@@ -258,10 +257,6 @@
     <string name="use_wigle_tiles">Χρήση χαρτών WiGLE OSM</string>
     <string name="wigle_service">Υπηρεσία WiGLE WiFi</string>
     <string name="disable_toast">Απενεργοποίηση αναδυόμενων ειδοποιήσεων (toast)</string>
-    <string name="menu_cluster_off">Ομαδοποίηση Ανενεργή</string>
-    <string name="menu_cluster_on">Ομαδοποίηση Ενεργή</string>
-    <string name="menu_traffic_off">Κίνηση Ανενεργή</string>
-    <string name="menu_traffic_on">Κίνηση Ενεργή</string>
     <string name="menu_map_type">Εναλλαγή Τύπου Χάρτη</string>
     <string name="map_toast_normal">Τύπος Χάρτη: Κανονικός</string>
     <string name="map_toast_satellite">Τύπος Χάρτη: Δορυφόρος</string>

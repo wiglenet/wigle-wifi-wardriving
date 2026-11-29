@@ -176,11 +176,10 @@
     <string name="menu_screen_wake">Mantener la pantalla encendida</string>
     <string name="menu_scanning">Escaneo</string>
     <string name="menu_audio">Audio</string>
-    <string name="menu_labels_off">Etiquetas desactivadas</string>
-    <string name="menu_labels_on">Etiquetas activadas</string>
-    <string name="menu_turn_off_lockon">Apagar Rastreo</string>
-    <string name="menu_turn_on_lockon">Enciender Rastreo</string>
-    <string name="menu_show_old">Mostrar ejecutar y nuevos</string>
+    <string name="menu_labels">Etiquetas</string>
+    <string name="menu_clustering">Agrupación</string>
+    <string name="menu_traffic">Tráfico</string>
+    <string name="menu_follow_location">Seguir ubicación</string>
     <string name="menu_show_new">Mostrar solo nuevos</string>
     <string name="menu_copy_network">Copiar BSSID de red</string>
     <string name="tts_no_gps_fix">sin corrección de GPS</string>
@@ -257,10 +256,6 @@
     <string name="use_wigle_tiles">Utilice mosaicos de WiGLE OSM</string>
     <string name="wigle_service">Servicio WiGLE WiFi</string>
     <string name="disable_toast">Deshabilitar las ventanas emergentes de tostadas</string>
-    <string name="menu_cluster_off">Agrupación desactivada</string>
-    <string name="menu_cluster_on">Agrupación activada</string>
-    <string name="menu_traffic_off">Tráfico desactivado</string>
-    <string name="menu_traffic_on">Tráfico activado</string>
     <string name="menu_map_type">Alternar tipo de mapa</string>
     <string name="map_toast_normal">Tipo de mapa: Normal</string>
     <string name="map_toast_satellite">Tipo de mapa: Satélite</string>

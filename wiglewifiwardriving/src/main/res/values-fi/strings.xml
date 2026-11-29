@@ -177,11 +177,10 @@
     <string name="menu_screen_wake">Pidä Screen</string>
     <string name="menu_scanning">Skannaus</string>
     <string name="menu_audio">Ääni</string>
-    <string name="menu_labels_off">Labels Off</string>
-    <string name="menu_labels_on">Tarroja</string>
-    <string name="menu_turn_off_lockon">Sammuta Lockon</string>
-    <string name="menu_turn_on_lockon">Ota käyttöön Lockon</string>
-    <string name="menu_show_old">Näytä Run &amp; New</string>
+    <string name="menu_labels">Tarrat</string>
+    <string name="menu_clustering">Klusterointi</string>
+    <string name="menu_traffic">Liikenne</string>
+    <string name="menu_follow_location">Seuraa sijaintia</string>
     <string name="menu_show_new">Näytä New vain</string>
     <string name="menu_copy_network">Copy Network BSSID</string>
     <string name="tts_no_gps_fix">GPS-paikannus ei</string>
@@ -258,10 +257,6 @@
     <string name="use_wigle_tiles">Use WiGLE OSM tiles</string>
     <string name="wigle_service">WiGLE Wifi Service</string>
     <string name="disable_toast">Disable toast pop-ups</string>
-    <string name="menu_cluster_off">Ryhmittely pois päältä</string>
-    <string name="menu_cluster_on">Klusterointi päällä</string>
-    <string name="menu_traffic_off">Liikenne pois päältä</string>
-    <string name="menu_traffic_on">Liikenne päällä</string>
     <string name="menu_map_type">Vaihda kartan tyyppi</string>
     <string name="map_toast_normal">Karttatyyppi: Normaali</string>
     <string name="map_toast_satellite">Karttatyyppi: Satelliitti</string>

@@ -177,11 +177,10 @@
     <string name="menu_screen_wake">Zakázat uspání displeje</string>
     <string name="menu_scanning">Skenování</string>
     <string name="menu_audio">Zvuk</string>
-    <string name="menu_labels_off">Popisky vypnuty</string>
-    <string name="menu_labels_on">Popisky zapnuty</string>
-    <string name="menu_turn_off_lockon">Vypnout centrování</string>
-    <string name="menu_turn_on_lockon">Zapnout centrování</string>
-    <string name="menu_show_old">Ukázat aktuální a nové</string>
+    <string name="menu_labels">Popisky</string>
+    <string name="menu_clustering">Sdružování</string>
+    <string name="menu_traffic">Doprava</string>
+    <string name="menu_follow_location">Centrování na polohu</string>
     <string name="menu_show_new">Ukázat pouze nové</string>
     <string name="menu_copy_network">Zkopírovat BSSID sítě</string>
     <string name="tts_no_gps_fix">není gps spojení</string>
@@ -258,10 +257,6 @@
     <string name="use_wigle_tiles">Use WiGLE OSM tiles</string>
     <string name="wigle_service">WiGLE Wifi Service</string>
     <string name="disable_toast">Vypnout toast pop-upy</string>
-    <string name="menu_cluster_off">Sdružování Vypnuto</string>
-    <string name="menu_cluster_on">Sdružování Zapnuto</string>
-    <string name="menu_traffic_off">Doprava vypnutá</string>
-    <string name="menu_traffic_on">Doprava zapnutá</string>
     <string name="menu_map_type">Přepnout typ mapy</string>
     <string name="map_toast_normal">Typ mapy: Normální</string>
     <string name="map_toast_satellite">Typ mapy: Satelitní</string>

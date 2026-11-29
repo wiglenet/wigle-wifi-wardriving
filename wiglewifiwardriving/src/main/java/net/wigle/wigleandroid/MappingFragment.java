@@ -210,7 +210,7 @@ public final class MappingFragment extends AbstractMappingFragment {
         googleMap.setOnMyLocationButtonClickListener(() -> {
             if (!state.locked) {
                 state.locked = true;
-                updateLockMenuItemTitle();
+                updateLockMenuItemState();
                 Logging.info("on-my-location received - activating lock");
             }
             return false;
@@ -220,7 +220,7 @@ public final class MappingFragment extends AbstractMappingFragment {
             if (reason == OnCameraMoveStartedListener.REASON_GESTURE) {
                 if (state.locked) {
                     state.locked = false;
-                    updateLockMenuItemTitle();
+                    updateLockMenuItemState();
                 }
             } else if (reason == OnCameraMoveStartedListener.REASON_API_ANIMATION) {
                 //DEBUG: MainActivity.info("Camera moved due to user tap");
@@ -678,8 +678,7 @@ public final class MappingFragment extends AbstractMappingFragment {
                 }
                 case MENU_TOGGLE_LOCK: {
                     state.locked = !state.locked;
-                    String name = state.locked ? getString(R.string.menu_turn_off_lockon) : getString(R.string.menu_turn_on_lockon);
-                    item.setTitle(name);
+                    item.setChecked(state.locked);
                     return true;
                 }
                 case MENU_TOGGLE_NEWDB: {
@@ -688,8 +687,7 @@ public final class MappingFragment extends AbstractMappingFragment {
                     edit.putBoolean(PreferenceKeys.PREF_MAP_ONLY_NEWDB, showNewDBOnly);
                     edit.apply();
 
-                    String name = showNewDBOnly ? getString(R.string.menu_show_old) : getString(R.string.menu_show_new);
-                    item.setTitle(name);
+                    item.setChecked(showNewDBOnly);
                     if (mapRender != null) {
                         mapRender.reCluster();
                     }
@@ -701,8 +699,7 @@ public final class MappingFragment extends AbstractMappingFragment {
                     edit.putBoolean(PreferenceKeys.PREF_MAP_LABEL, showLabel);
                     edit.apply();
 
-                    String name = showLabel ? getString(R.string.menu_labels_off) : getString(R.string.menu_labels_on);
-                    item.setTitle(name);
+                    item.setChecked(showLabel);
 
                     if (mapRender != null) {
                         mapRender.reCluster();
@@ -715,8 +712,7 @@ public final class MappingFragment extends AbstractMappingFragment {
                     edit.putBoolean(PreferenceKeys.PREF_MAP_CLUSTER, showCluster);
                     edit.apply();
 
-                    String name = showCluster ? getString(R.string.menu_cluster_off) : getString(R.string.menu_cluster_on);
-                    item.setTitle(name);
+                    item.setChecked(showCluster);
 
                     if (mapRender != null) {
                         mapRender.reCluster();
@@ -729,8 +725,7 @@ public final class MappingFragment extends AbstractMappingFragment {
                     edit.putBoolean(PreferenceKeys.PREF_MAP_TRAFFIC, showTraffic);
                     edit.apply();
 
-                    String name = showTraffic ? getString(R.string.menu_traffic_off) : getString(R.string.menu_traffic_on);
-                    item.setTitle(name);
+                    item.setChecked(showTraffic);
                     mapView.getMapAsync(googleMap -> googleMap.setTrafficEnabled(showTraffic));
                     return true;
                 }

@@ -176,11 +176,10 @@
     <string name="menu_screen_wake">保持屏幕開啟</string>
     <string name="menu_scanning">掃描</string>
     <string name="menu_audio">音訊</string>
-    <string name="menu_labels_off">關閉標籤</string>
-    <string name="menu_labels_on">開啟標籤</string>
-    <string name="menu_turn_off_lockon">關閉跟蹤</string>
-    <string name="menu_turn_on_lockon">打開跟蹤</string>
-    <string name="menu_show_old">顯示運行中的和新的網絡</string>
+    <string name="menu_labels">標籤</string>
+    <string name="menu_clustering">集群</string>
+    <string name="menu_traffic">交通</string>
+    <string name="menu_follow_location">跟蹤位置</string>
     <string name="menu_show_new">只顯示新的網絡</string>
     <string name="menu_copy_network">複製網絡的BSSID</string>
     <string name="tts_no_gps_fix">沒有GPS定位</string>
@@ -257,10 +256,6 @@
     <string name="use_wigle_tiles">使用WiGLE OSM貼圖</string>
     <string name="wigle_service">WiGLE Wifi服務</string>
     <string name="disable_toast">禁用吐司彈出窗口</string>
-    <string name="menu_cluster_off">集群關閉</string>
-    <string name="menu_cluster_on">集群開啟</string>
-    <string name="menu_traffic_off">關閉交通</string>
-    <string name="menu_traffic_on">開啟交通</string>
     <string name="menu_map_type">切換地圖類型</string>
     <string name="map_toast_normal">地圖類型：正常</string>
     <string name="map_toast_satellite">地圖類型：衞星</string>

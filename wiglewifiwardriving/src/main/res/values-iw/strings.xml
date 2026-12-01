@@ -177,11 +177,10 @@
     <string name="menu_screen_wake">שמור על המסך</string>
     <string name="menu_scanning">סריקה</string>
     <string name="menu_audio">שמע</string>
-    <string name="menu_labels_off">תוויות כבוי</string>
-    <string name="menu_labels_on">התוויות על</string>
-    <string name="menu_turn_off_lockon">כיבוי Lockon</string>
-    <string name="menu_turn_on_lockon">הפעל Lockon</string>
-    <string name="menu_show_old">הצג הפעלה וניו</string>
+    <string name="menu_labels">תוויות</string>
+    <string name="menu_clustering">קיבוץ באשכולות</string>
+    <string name="menu_traffic">תנועה</string>
+    <string name="menu_follow_location">מעקב אחר מיקום</string>
     <string name="menu_show_new">הצג חדשים בלבד</string>
     <string name="menu_copy_network">Copy Network BSSID</string>
     <string name="tts_no_gps_fix">אין לתקן gps</string>
@@ -258,10 +257,6 @@
     <string name="use_wigle_tiles">Use WiGLE OSM tiles</string>
     <string name="wigle_service">WiGLE Wifi Service</string>
     <string name="disable_toast">Disable toast pop-ups</string>
-    <string name="menu_cluster_off">קיבוץ באשכולות</string>
-    <string name="menu_cluster_on">קיבוץ באשכולות</string>
-    <string name="menu_traffic_off">התנועה כבוי</string>
-    <string name="menu_traffic_on">תנועה ב</string>
     <string name="menu_map_type">סוג מפה</string>
     <string name="map_toast_normal">סוג מפה: רגיל</string>
     <string name="map_toast_satellite">מפה סוג: לוויין</string>

@@ -6,12 +6,15 @@ import static net.wigle.wigleandroid.util.PreferenceKeys.PREF_FOSS_MAPS_VECTOR_T
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Context;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.location.Location;
 import android.os.Bundle;
 import android.os.Handler;
 import android.view.LayoutInflater;
+import android.view.Menu;
+import android.view.MenuInflater;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
@@ -221,7 +224,7 @@ public class FossMappingFragment extends AbstractMappingFragment {
             public void onMoveBegin(@NonNull MoveGestureDetector moveGestureDetector) {
                 if (state.locked) {
                     state.locked = false;
-                    updateLockMenuItemTitle();
+                    updateLockMenuItemState();
                 }
             }
 
@@ -255,7 +258,7 @@ public class FossMappingFragment extends AbstractMappingFragment {
             }
             if (!state.locked) {
                 state.locked = true;
-                updateLockMenuItemTitle();
+                updateLockMenuItemState();
                 Logging.info("on-my-location received - activating lock");
             }
 
@@ -456,8 +459,64 @@ public class FossMappingFragment extends AbstractMappingFragment {
     }
 
     @Override
-    public boolean onOptionsItemSelected(@NonNull MenuItem item) {
+    public void onCreateOptionsMenu(@NonNull final Menu menu, @NonNull final MenuInflater inflater) {
+        super.onCreateOptionsMenu(menu, inflater);
+        // MapLibre has no traffic layer or Google map types
+        menu.removeItem(MENU_TRAFFIC);
+        menu.removeItem(MENU_MAP_TYPE);
+    }
+
+    @Override
+    public boolean onOptionsItemSelected(@NonNull final MenuItem item) {
+        final Activity a = getActivity();
+        if (null == a) {
+            return false;
+        }
+        final SharedPreferences prefs = a.getSharedPreferences(PreferenceKeys.SHARED_PREFS, 0);
+        switch (item.getItemId()) {
+            case MENU_TOGGLE_LOCK: {
+                state.locked = !state.locked;
+                item.setChecked(state.locked);
+                return true;
+            }
+            case MENU_TOGGLE_NEWDB: {
+                item.setChecked(toggleMapPref(prefs, PreferenceKeys.PREF_MAP_ONLY_NEWDB, false));
+                return true;
+            }
+            case MENU_LABEL: {
+                item.setChecked(toggleMapPref(prefs, PreferenceKeys.PREF_MAP_LABEL, true));
+                return true;
+            }
+            case MENU_CLUSTER: {
+                item.setChecked(toggleMapPref(prefs, PreferenceKeys.PREF_MAP_CLUSTER, true));
+                return true;
+            }
+            case MENU_FILTER: {
+                final Intent intent = new Intent(a, MapFilterActivity.class);
+                a.startActivityForResult(intent, UPDATE_MAP_FILTER);
+                return true;
+            }
+            case MENU_WAKELOCK: {
+                final boolean screenLocked = !MainActivity.isScreenLocked(this);
+                MainActivity.setLockScreen(this, screenLocked);
+                item.setChecked(screenLocked);
+                return true;
+            }
+        }
         return false;
+    }
+
+    /**
+     * Flip a boolean map display preference and redraw the markers.
+     * @return the new value
+     */
+    private boolean toggleMapPref(final SharedPreferences prefs, final String key, final boolean defaultValue) {
+        final boolean value = !prefs.getBoolean(key, defaultValue);
+        prefs.edit().putBoolean(key, value).apply();
+        if (mapRender != null) {
+            mapRender.reCluster();
+        }
+        return value;
     }
 
     /**

@@ -177,11 +177,10 @@
     <string name="menu_screen_wake">Gardez l\'écran allumé</string>
     <string name="menu_scanning">Scan</string>
     <string name="menu_audio">Audio</string>
-    <string name="menu_labels_off">Étiquettes désactivées</string>
-    <string name="menu_labels_on">Étiquettes activées</string>
-    <string name="menu_turn_off_lockon">Verrouillage désactivé</string>
-    <string name="menu_turn_on_lockon">Verrouillage activé</string>
-    <string name="menu_show_old">Voir En cours &amp; Nouveaux</string>
+    <string name="menu_labels">Étiquettes</string>
+    <string name="menu_clustering">Regroupement</string>
+    <string name="menu_traffic">Trafic</string>
+    <string name="menu_follow_location">Suivre la position</string>
     <string name="menu_show_new">Montrer les nouveaux seulement</string>
     <string name="menu_copy_network">Copier le BSSID du réseau</string>
     <string name="tts_no_gps_fix">Le GPS ne connait pas la position actuelle</string>
@@ -258,10 +257,6 @@
     <string name="use_wigle_tiles">Utiliser les tuiles WiGLE OSM</string>
     <string name="wigle_service">WiGLE WiFi Service</string>
     <string name="disable_toast">Désactiver les pop-ups \"toast\"</string>
-    <string name="menu_cluster_off">Regroupement désactivé</string>
-    <string name="menu_cluster_on">Regroupement activé</string>
-    <string name="menu_traffic_off">Désactiver le trafic</string>
-    <string name="menu_traffic_on">Activer le trafic</string>
     <string name="menu_map_type">Choix du type de carte</string>
     <string name="map_toast_normal">Type de carte : Normal</string>
     <string name="map_toast_satellite">Type de carte : Satellite</string>

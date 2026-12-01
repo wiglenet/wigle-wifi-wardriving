@@ -176,11 +176,10 @@
     <string name="menu_screen_wake">स्क्रीन को चालू रखें</string>
     <string name="menu_scanning">स्कैनिंग</string>
     <string name="menu_audio">ऑडियो</string>
-    <string name="menu_labels_off">लेबल बंद</string>
-    <string name="menu_labels_on">लेबल चालू</string>
-    <string name="menu_turn_off_lockon">लॉकऑन बंद करें</string>
-    <string name="menu_turn_on_lockon">लॉकऑन चालू करें</string>
-    <string name="menu_show_old">रन और नया दिखाएँ</string>
+    <string name="menu_labels">लेबल</string>
+    <string name="menu_clustering">क्लस्टरिंग</string>
+    <string name="menu_traffic">यातायात</string>
+    <string name="menu_follow_location">स्थान का अनुसरण करें</string>
     <string name="menu_show_new">केवल नया दिखाएँ</string>
     <string name="menu_copy_network">नेटवर्क BSSID कॉपी करें</string>
     <string name="tts_no_gps_fix">कोई GPS निश्चित नहीं</string>
@@ -257,10 +256,6 @@
     <string name="use_wigle_tiles">WiGLE OSM टाइल्स का उपयोग करें</string>
     <string name="wigle_service">WiGLE WiFi सेवा</string>
     <string name="disable_toast">टोस्ट पॉप-अप को अक्षम करें</string>
-    <string name="menu_cluster_off">क्लस्टरिंग बंद</string>
-    <string name="menu_cluster_on">क्लस्टरिंग चालू</string>
-    <string name="menu_traffic_off">यातायात बंद</string>
-    <string name="menu_traffic_on">यातायात चालू</string>
     <string name="menu_map_type">मानचित्र प्रकार टॉगल करें</string>
     <string name="map_toast_normal">मानचित्र प्रकार: सामान्य</string>
     <string name="map_toast_satellite">मानचित्र प्रकार: सैटेलाइट</string>

@@ -177,11 +177,10 @@
     <string name="menu_screen_wake">Ekranı açık tut</string>
     <string name="menu_scanning">Tarama</string>
     <string name="menu_audio">Ses</string>
-    <string name="menu_labels_off">Etiketler kapalı</string>
-    <string name="menu_labels_on">Etiketler açık</string>
-    <string name="menu_turn_off_lockon">Kilitlemeyi Kapat</string>
-    <string name="menu_turn_on_lockon">Kilitlemeyi Aç</string>
-    <string name="menu_show_old">Show Run&amp;New</string>
+    <string name="menu_labels">Etiketler</string>
+    <string name="menu_clustering">Kümeleme</string>
+    <string name="menu_traffic">Trafik</string>
+    <string name="menu_follow_location">Konumu Takip Et</string>
     <string name="menu_show_new">Show New Only</string>
     <string name="menu_copy_network">Copy Network BSSID</string>
     <string name="tts_no_gps_fix">no gps fix</string>
@@ -258,10 +257,6 @@
     <string name="use_wigle_tiles">Use WiGLE OSM tiles</string>
     <string name="wigle_service">WiGLE Wifi Servisi</string>
     <string name="disable_toast">Disable toast pop-ups</string>
-    <string name="menu_cluster_off">Kümeleme Kapalı</string>
-    <string name="menu_cluster_on">Kümeleme Açık</string>
-    <string name="menu_traffic_off">Trafik Kapalı</string>
-    <string name="menu_traffic_on">Trafik Açık</string>
     <string name="menu_map_type">Harita Türünü Değiştir</string>
     <string name="map_toast_normal">Harita Türü: Normal</string>
     <string name="map_toast_satellite">Harita Türü: Uydu</string>

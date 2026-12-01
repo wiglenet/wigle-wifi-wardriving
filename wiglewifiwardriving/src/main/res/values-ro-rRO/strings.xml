@@ -177,11 +177,10 @@
     <string name="menu_screen_wake">Tine ecranul aprins</string>
     <string name="menu_scanning">Scanare</string>
     <string name="menu_audio">Audio</string>
-    <string name="menu_labels_off">Etichetele dezactivate</string>
-    <string name="menu_labels_on">Etichete activate</string>
-    <string name="menu_turn_off_lockon">Dezactivați Blocarea</string>
-    <string name="menu_turn_on_lockon">Activați Lockon</string>
-    <string name="menu_show_old">Afișați Run&amp;Nou</string>
+    <string name="menu_labels">Etichete</string>
+    <string name="menu_clustering">Grupare</string>
+    <string name="menu_traffic">Trafic</string>
+    <string name="menu_follow_location">Urmărește locația</string>
     <string name="menu_show_new">Afișați numai noi</string>
     <string name="menu_copy_network">Copiați BSSID-ul rețelei</string>
     <string name="tts_no_gps_fix">nici o fixare GPS</string>
@@ -258,10 +257,6 @@
     <string name="use_wigle_tiles">Folosiți plăci WiGLE OSM</string>
     <string name="wigle_service">Serviciul WiGLE WiFi</string>
     <string name="disable_toast">Dezactivați ferestrele pop-up pentru toast</string>
-    <string name="menu_cluster_off">Clustering Off</string>
-    <string name="menu_cluster_on">Clustering On</string>
-    <string name="menu_traffic_off">Trafic oprit</string>
-    <string name="menu_traffic_on">Trafic Pornit</string>
     <string name="menu_map_type">Comutați tipul hărții</string>
     <string name="map_toast_normal">Tip hartă: Normal</string>
     <string name="map_toast_satellite">Tip hartă: satelit</string>

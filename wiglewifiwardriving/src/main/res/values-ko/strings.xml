@@ -177,11 +177,10 @@
     <string name="menu_screen_wake">화면 계속</string>
     <string name="menu_scanning">스캔</string>
     <string name="menu_audio">오디오</string>
-    <string name="menu_labels_off">오프 라벨</string>
-    <string name="menu_labels_on">레이블</string>
-    <string name="menu_turn_off_lockon">Lockon 끄기</string>
-    <string name="menu_turn_on_lockon">Lockon 켭니다</string>
-    <string name="menu_show_old">실행 및 새보기</string>
+    <string name="menu_labels">레이블</string>
+    <string name="menu_clustering">클러스터링</string>
+    <string name="menu_traffic">교통 정보</string>
+    <string name="menu_follow_location">위치 따라가기</string>
     <string name="menu_show_new">표시 새 전용</string>
     <string name="menu_copy_network">네트워크 BSSID 복사</string>
     <string name="tts_no_gps_fix">더 GPS 수정 없음</string>
@@ -258,10 +257,6 @@
     <string name="use_wigle_tiles">Use WiGLE OSM tiles</string>
     <string name="wigle_service">WiGLE Wifi 서비스</string>
     <string name="disable_toast">토스트 팝업 비활성화</string>
-    <string name="menu_cluster_off">클러스터링 해제</string>
-    <string name="menu_cluster_on">클러스터링 켜기</string>
-    <string name="menu_traffic_off">트래픽 끄기</string>
-    <string name="menu_traffic_on">교통 정보</string>
     <string name="menu_map_type">지도 유형 전환</string>
     <string name="map_toast_normal">지도 유형 : 일반</string>
     <string name="map_toast_satellite">지도 유형 : 위성</string>

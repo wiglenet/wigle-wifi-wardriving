@@ -177,11 +177,10 @@
     <string name="menu_screen_wake">A kijelző maradjon bekapcsolva</string>
     <string name="menu_scanning">Letapogatás</string>
     <string name="menu_audio">Hang</string>
-    <string name="menu_labels_off">Cimkék ki</string>
-    <string name="menu_labels_on">Cimkék be</string>
-    <string name="menu_turn_off_lockon">Követés ki</string>
-    <string name="menu_turn_on_lockon">Követés be</string>
-    <string name="menu_show_old">A futamot is jelenítse meg</string>
+    <string name="menu_labels">Címkék</string>
+    <string name="menu_clustering">Csoportosítás</string>
+    <string name="menu_traffic">Forgalom</string>
+    <string name="menu_follow_location">Követés</string>
     <string name="menu_show_new">Csak az újakat jelenítse meg</string>
     <string name="menu_copy_network">BSSID másolása</string>
     <string name="tts_no_gps_fix">nincs GPS-jel</string>
@@ -258,10 +257,6 @@
     <string name="use_wigle_tiles">WiGLE OSM-csempék használata</string>
     <string name="wigle_service">WiGLE WiFi szolgáltatás</string>
     <string name="disable_toast">Felugró értesítések tiltása</string>
-    <string name="menu_cluster_off">Csoportosítás ki</string>
-    <string name="menu_cluster_on">Csoportosítás be</string>
-    <string name="menu_traffic_off">Forgalom ki</string>
-    <string name="menu_traffic_on">Forgalom be</string>
     <string name="menu_map_type">Térképtípus átváltása</string>
     <string name="map_toast_normal">Térkép típusa: Normál</string>
     <string name="map_toast_satellite">Térkép típusa: Műhold</string>

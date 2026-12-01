@@ -177,11 +177,10 @@ KMLにエクスポート</string>
     <string name="menu_screen_wake">画面をオンにしておく</string>
     <string name="menu_scanning">スキャン</string>
     <string name="menu_audio">オーディオ</string>
-    <string name="menu_labels_off">ラベルオフ</string>
-    <string name="menu_labels_on">ラベルオン</string>
-    <string name="menu_turn_off_lockon">画面ロックを無効にする</string>
-    <string name="menu_turn_on_lockon">画面ロックを有効にする</string>
-    <string name="menu_show_old">実行&amp;新規（Run＆New）を表示</string>
+    <string name="menu_labels">ラベル</string>
+    <string name="menu_clustering">クラスタリング</string>
+    <string name="menu_traffic">トラフィック</string>
+    <string name="menu_follow_location">現在地を追従</string>
     <string name="menu_show_new">新規のみ表示</string>
     <string name="menu_copy_network">ネットワークBSSIDのコピー</string>
     <string name="tts_no_gps_fix">GPS修正なし</string>
@@ -258,10 +257,6 @@ KMLにエクスポート</string>
     <string name="use_wigle_tiles">WiGLE OSMタイルを使用する</string>
     <string name="wigle_service">WiGLE WiFiサービス</string>
     <string name="disable_toast">トースト通知を無効にする</string>
-    <string name="menu_cluster_off">クラスタリングオフ</string>
-    <string name="menu_cluster_on">クラスタリングオン</string>
-    <string name="menu_traffic_off">トラフィックオフ</string>
-    <string name="menu_traffic_on">トラフィックオン</string>
     <string name="menu_map_type">マップタイプの切り替え</string>
     <string name="map_toast_normal">マップタイプ：通常</string>
     <string name="map_toast_satellite">マップタイプ:衛星画像</string>

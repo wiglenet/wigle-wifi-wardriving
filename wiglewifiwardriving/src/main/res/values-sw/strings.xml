@@ -176,11 +176,10 @@
     <string name="menu_screen_wake">Acha Skrini Iwake</string>
     <string name="menu_scanning">Kutambaza</string>
     <string name="menu_audio">Sauti</string>
-    <string name="menu_labels_off">Lebo Zimezimwa</string>
-    <string name="menu_labels_on">Lebo Zimewashwa</string>
-    <string name="menu_turn_off_lockon">Zima Lockon</string>
-    <string name="menu_turn_on_lockon">Washa Lockon</string>
-    <string name="menu_show_old">Onyesha Utafutaji&amp; Mpya</string>
+    <string name="menu_labels">Lebo</string>
+    <string name="menu_clustering">Kuweka katika vikundi</string>
+    <string name="menu_traffic">Trafiki</string>
+    <string name="menu_follow_location">Fuata Mahali</string>
     <string name="menu_show_new">Onyesha Mpya Tu</string>
     <string name="menu_copy_network">Nakili BSSID ya Mtandao</string>
     <string name="tts_no_gps_fix">hakuna mkazo wa GPS</string>
@@ -257,10 +256,6 @@
     <string name="use_wigle_tiles">Tumia vigae vya WiGLE OSM</string>
     <string name="wigle_service">Huduma ya WiFi ya WiGLE</string>
     <string name="disable_toast">Lemaza ibukizi za toast</string>
-    <string name="menu_cluster_off">Kikundi Kinapungua</string>
-    <string name="menu_cluster_on">Kikundi Kinaongezeka</string>
-    <string name="menu_traffic_off">Trafiki Imezimwa</string>
-    <string name="menu_traffic_on">Trafiki Imewashwa</string>
     <string name="menu_map_type">Geuza Aina ya Ramani</string>
     <string name="map_toast_normal">Aina ya Ramani: Kawaida</string>
     <string name="map_toast_satellite">Aina ya Ramani: Satelaiti</string>

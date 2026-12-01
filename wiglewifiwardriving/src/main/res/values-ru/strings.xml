@@ -176,11 +176,10 @@
     <string name="menu_screen_wake">Не выключать экран</string>
     <string name="menu_scanning">Сканирование</string>
     <string name="menu_audio">Звук</string>
-    <string name="menu_labels_off">Скрыть подписи</string>
-    <string name="menu_labels_on">Показать подписи</string>
-    <string name="menu_turn_off_lockon">Выключить привязкку</string>
-    <string name="menu_turn_on_lockon">Включить привязкку</string>
-    <string name="menu_show_old">Показывать пробег и новые</string>
+    <string name="menu_labels">Подписи</string>
+    <string name="menu_clustering">Кластеризация</string>
+    <string name="menu_traffic">Трафик</string>
+    <string name="menu_follow_location">Следовать за местоположением</string>
     <string name="menu_show_new">Показывать только новые</string>
     <string name="menu_copy_network">Скопировать BSSID сети</string>
     <string name="tts_no_gps_fix">Координаты GPS потеряны</string>
@@ -257,10 +256,6 @@
     <string name="use_wigle_tiles">Использовать плитки WiGLE OSM</string>
     <string name="wigle_service">Служба WiGLE WiFi</string>
     <string name="disable_toast">Отключить всплывающие уведомления</string>
-    <string name="menu_cluster_off">Выключить кластеризацию</string>
-    <string name="menu_cluster_on">Включить кластеризацию</string>
-    <string name="menu_traffic_off">Выключить Трафик</string>
-    <string name="menu_traffic_on">Включить Трафик</string>
     <string name="menu_map_type">Переключить тип карты</string>
     <string name="map_toast_normal">Карта: Обычная</string>
     <string name="map_toast_satellite">Карта: Спутник</string>

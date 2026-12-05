@@ -279,4 +279,13 @@ public class NetworkChannelTest {
         }
     }
 
+    // a WiFi record with unknown (0) frequency must not become channel -225
+    @Test
+    public void zeroFrequencyHasNoWiFiChannel() {
+        Assert.assertNull(Network.channelForWiFiFrequencyMhz(0));
+        Assert.assertNull(Network.channelForWiFiFrequencyMhz(-1));
+        final Network wifi = new Network("4a:ea:62:c2:78:19", "", 0, "", 0, NetworkType.WIFI);
+        Assert.assertNull(wifi.getChannel());
+    }
+
 }

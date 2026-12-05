@@ -30,7 +30,6 @@ import java.nio.file.Paths;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
 
-import static net.wigle.wigleandroid.background.ObservationUploader.CSV_COLUMN_HEADERS;
 import static net.wigle.wigleandroid.util.FileUtility.CSV_EXT;
 
 /**
@@ -67,6 +66,7 @@ public class CsvDownloader extends AbstractProgressApiRequest {
                     boolean headerTwoChecked = false;
                     //TODO: losing newlines here somehow? \n\r v. \n?
                     int addedNetworks = 0;
+                    int failedLines = 0;
                     while((line =br.readLine())!=null)
 
                     {
@@ -76,12 +76,17 @@ public class CsvDownloader extends AbstractProgressApiRequest {
                             //DEBUG: MainActivity.error(line);
                             headerOneChecked = true;
                         } else if (!headerTwoChecked) {
-                            if (line.contains(CSV_COLUMN_HEADERS)) {
+                            //ALIBI: the server vends per-transaction CSV in WigleWifi-1.4 format, which is
+                            // not the format the app uploads; check against the format the parsers read.
+                            if (NetworkCsv.isSupportedColumnHeader(line)) {
                                 //DEBUG:
                                 Logging.info("header validated - WiGLE CSV.");
                                 headerTwoChecked = true;
                             } else {
-                                Logging.error("CSV header check failed: " + line);
+                                Logging.error("CSV header check failed, not importing: " + line);
+                                bundle.putString(BackgroundGuiHandler.ERROR, context.getString(R.string.dl_failed));
+                                sendBundledMessage( Status.FAIL.ordinal(), bundle );
+                                return;
                             }
                         } else {
                             try {
@@ -89,12 +94,16 @@ public class CsvDownloader extends AbstractProgressApiRequest {
                                 Location location = LocationCsv.fromWiGLEWirelessCsvLine(line);
                                 dbHelper.blockingAddExternalObservation(network, location, true);
                                 addedNetworks++;
+                            } catch (InterruptedException ex) {
+                                throw ex;
                             } catch (Exception ex) {
-                                Logging.error("Failed to insert external network.", ex);
+                                failedLines++;
+                                Logging.error("Failed to insert external network: " + line, ex);
                             }
                         }
                     }
-                    Logging.info("file "+outputFileName +" added "+addedNetworks +" networks to DB.");
+                    Logging.info("file "+outputFileName +" added "+addedNetworks +" networks to DB, "
+                            + failedLines + " lines failed.");
 
                     final JSONObject json = new JSONObject("{success: " + true + ", file:\"" +
                             FileUtility.getCsvGzFile(context, outputFileName + FileUtility.GZ_EXT) + "\", added: " + addedNetworks + "}");

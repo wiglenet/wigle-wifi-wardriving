@@ -5,6 +5,7 @@ import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.TimeZone;
 
 /**
  * Quick and dirty line-based CSV to string array mapper.
@@ -16,6 +17,10 @@ public class CsvUtil {
     public static final char LF = '\n';
 
     private static final SimpleDateFormat CSV_TIME_FORMAT = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US);
+    static {
+        // WiGLE CSV times are UTC (see ObservationUploader)
+        CSV_TIME_FORMAT.setTimeZone(TimeZone.getTimeZone("UTC"));
+    }
 
     public static String[] lineToArray(final String line) {
         List<String> a = new ArrayList<>();
@@ -54,7 +59,9 @@ public class CsvUtil {
 
     public static long getUnixtimeForString(final String timestamp) {
         try {
-            return CSV_TIME_FORMAT.parse(timestamp).getTime();
+            synchronized (CSV_TIME_FORMAT) {
+                return CSV_TIME_FORMAT.parse(timestamp).getTime();
+            }
         } catch (ParseException | NullPointerException e) {
             Logging.error("Failed to parse CSV time: "+timestamp, e);
         }

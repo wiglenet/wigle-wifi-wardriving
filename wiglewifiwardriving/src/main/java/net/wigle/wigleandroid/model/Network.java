@@ -570,7 +570,11 @@ public final class Network implements ClusterItem {
     public static Integer channelForWiFiFrequencyMhz(final int frequencyMHz) {
         //NOTE: we're not storing band information here, we probably should be
 
-        if (frequencyMHz == 2484) {
+        if (frequencyMHz <= 0) {
+            // ALIBI: unknown frequency; the cell backwards-compat formula below would
+            // turn 0 into a bogus channel -225
+            return null;
+        } else if (frequencyMHz == 2484) {
             return 14;
         } else if (frequencyMHz <= 2402) {
             // ALIBI: for backwards compat with cells

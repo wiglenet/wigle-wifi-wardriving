@@ -10,7 +10,6 @@ import static net.wigle.wigleandroid.listener.GNSSListener.MIN_ROUTE_LOCATION_DI
 import static net.wigle.wigleandroid.listener.GNSSListener.MIN_ROUTE_LOCATION_DIFF_TIME;
 import static net.wigle.wigleandroid.listener.GNSSListener.MIN_ROUTE_LOCATION_PRECISION_METERS;
 import static net.wigle.wigleandroid.util.FileUtility.SQL_EXT;
-import static net.wigle.wigleandroid.util.FileUtility.hasSD;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -73,7 +72,6 @@ public final class DatabaseHelper extends Thread {
     private static final double BIG_LATLON_CHANGE = 0.01D;
     private static final int LEVEL_CHANGE = 5;
     private static final String DATABASE_NAME = "wiglewifi"+SQL_EXT;
-    private static final String EXTERNAL_DATABASE_PATH = FileUtility.getSDPath();
     private static final int DB_PRIORITY = Process.THREAD_PRIORITY_BACKGROUND;
     /** Native SQLITE_BUSY wait per statement (checkpoint, leaked connection, API≤29 SD). */
     private static final int BUSY_TIMEOUT_MS = 5000;
@@ -621,32 +619,13 @@ public final class DatabaseHelper extends Thread {
     private void open() {
         // if(true) throw new SQLiteException("meat puppets");
 
-        String dbFilename = DATABASE_NAME;
-        final boolean hasSD = FileUtility.hasSD();
-        if ( hasSD ) {
-            File path = new File( EXTERNAL_DATABASE_PATH );
-            //noinspection ResultOfMethodCallIgnored
-            path.mkdirs();
-            dbFilename = EXTERNAL_DATABASE_PATH + DATABASE_NAME;
-            info("made path: " + path + " exists: " + path.exists() + " write: " + path.canWrite());
-        }
-        final File dbFile = new File( dbFilename );
+        final String dbFilename = DATABASE_NAME;
         boolean doCreateNetwork = false;
         boolean doCreateLocation = false;
         boolean doCreateRoute = false;
-        if ( ! dbFile.exists() && hasSD ) {
-            doCreateNetwork = true;
-            doCreateLocation = true;
-            doCreateRoute = true;
-        }
         Logging.info("opening: " + dbFilename );
 
-        if ( hasSD ) {
-            db = SQLiteDatabase.openOrCreateDatabase( dbFilename, null );
-        }
-        else {
-            db = context.openOrCreateDatabase( dbFilename, Context.MODE_PRIVATE, null );
-        }
+        db = context.openOrCreateDatabase( dbFilename, Context.MODE_PRIVATE, null );
 
         // Android's API also grows the connection pool so readers can proceed during a write.
         // Returns false on filesystems that cannot host the WAL (old FAT/SD); we then keep
@@ -2008,12 +1987,8 @@ public final class DatabaseHelper extends Thread {
 
 
     public Pair<Boolean,String> copyDatabase(final BackupRunnable task) {
-        File file = context.getDatabasePath(DATABASE_NAME);
+        final File file = context.getDatabasePath(DATABASE_NAME);
         String outputFilename = "backup-" + System.currentTimeMillis() + SQL_EXT;
-
-        if (hasSD()) {
-            file = new File(EXTERNAL_DATABASE_PATH, DATABASE_NAME);
-        }
         // fold committed WAL frames into the main file before we copy only that file
         synchronized (TRANS_LOCK) {
             try {

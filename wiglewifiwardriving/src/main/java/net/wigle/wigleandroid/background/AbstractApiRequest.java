@@ -155,19 +155,10 @@ public abstract class AbstractApiRequest extends AbstractBackgroundTask {
     }
 
     public JSONObject getCached() {
-        File file;
-        if (FileUtility.hasSD()) {
-            file = new File(FileUtility.getSDPath() + outputFileName);
-            if (!file.exists() || !file.canRead()) {
-                Logging.warn("External cache file doesn't exist or can't be read: " + file);
-                return null;
-            }
-        } else {
-            file = new File(context.getCacheDir(), outputFileName);
-            if (!file.exists() || !file.canRead()) {
-                Logging.warn("App-internal cache file doesn't exist or can't be read: " + file);
-                return null;
-            }
+        final File file = new File(context.getCacheDir(), outputFileName);
+        if (!file.exists() || !file.canRead()) {
+            Logging.warn("App-internal cache file doesn't exist or can't be read: " + file);
+            return null;
         }
         BufferedReader br = null;
         JSONObject json = null;

@@ -64,7 +64,7 @@ public class KmlSurveyWriter extends AbstractBackgroundTask {
         }
         FileAccess.writeFos( fos, "</Folder>\n</Document></kml>" );
         fos.close();
-        bundle.putString( BackgroundGuiHandler.FILEPATH, FileUtility.getSDPath() + filename );
+        bundle.putString( BackgroundGuiHandler.FILEPATH, FileUtility.getKmlPath(context) + "/" + filename );
         bundle.putString( BackgroundGuiHandler.FILENAME, filename );
         Logging.info( "done with kml export" );
         status = Status.WRITE_SUCCESS;

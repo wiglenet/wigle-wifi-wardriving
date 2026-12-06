@@ -4,7 +4,6 @@ import android.os.Bundle;
 import androidx.fragment.app.FragmentActivity;
 
 import net.wigle.wigleandroid.db.DatabaseHelper;
-import net.wigle.wigleandroid.MainActivity;
 import net.wigle.wigleandroid.WiGLEAuthException;
 import net.wigle.wigleandroid.util.FileAccess;
 import net.wigle.wigleandroid.util.FileUtility;
@@ -66,33 +65,19 @@ public class KmlDownloader extends AbstractProgressApiRequest {
      */
     protected void writeSharefile(final String result, final String filename) throws IOException {
 
-        if (FileUtility.hasSD()) {
-            if (outputFileName != null) {
-                //DEBUG: FileUtility.printDirContents(new File(MainActivity.getSDPath()));
-                //ALIBI: for external-storage, our existing "cache" method is fine to write the file
-                cacheResult(result);
-                //DEBUG: FileUtility.printDirContents(new File(MainActivity.getSDPath()));
-            }
-        } else {
-            //ALIBI: building a special directory for KML for intents
-            // the app files directory might have been enough here, but helps with provider_paths
+        //ALIBI: building a special directory for KML for intents
+        // the app files directory might have been enough here, but helps with provider_paths
+        Logging.info("local storage DL...");
 
-            //see if KML dir exists
-            Logging.info("local storage DL...");
-
-            File kmlPath = new File(FileUtility.getKmlPath(context));
-            if (!kmlPath.exists()) {
-                //noinspection ResultOfMethodCallIgnored
-                kmlPath.mkdir();
-            }
-            //DEBUG: FileUtility.printDirContents(kmlPath);
-            if (kmlPath.exists() && kmlPath.isDirectory()) {
-                //DEBUG: MainActivity.info("... file output directory found");
-                File kmlFile = new File(kmlPath, filename);
-                FileOutputStream out = new FileOutputStream(kmlFile);
-                FileAccess.writeFos(out, result);
-                //DEBUG: FileUtility.printDirContents(kmlPath);
-            }
+        File kmlPath = new File(FileUtility.getKmlPath(context));
+        if (!kmlPath.exists()) {
+            //noinspection ResultOfMethodCallIgnored
+            kmlPath.mkdir();
+        }
+        if (kmlPath.exists() && kmlPath.isDirectory()) {
+            File kmlFile = new File(kmlPath, filename);
+            FileOutputStream out = new FileOutputStream(kmlFile);
+            FileAccess.writeFos(out, result);
         }
     }
 }

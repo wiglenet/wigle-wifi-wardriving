@@ -396,8 +396,6 @@
     <string name="disable_throttle">Beperking van WiFi-scan uitschakelen: Systeem -> Geavanceerd -> Ontwikkelaarsopties -> Beperking van WiFi-scan uit.</string>
     <string name="no_internal_space_title">Geen ruimte beschikbaar</string>
     <string name="no_internal_space_message">Er is onvoldoende interne toepassingsopslag op uw apparaat.</string>
-    <string name="no_external_space_title">Geen ruimte beschikbaar</string>
-    <string name="no_external_space_message">Er is onvoldoende externe toepassingsopslag op uw apparaat.</string>
     <string name="no_mxc_space_message">Er is onvoldoende interne toepassingsopslag op uw apparaat om de opzoekdatabase van de mobiele operator te installeren. Door het apparaat geleverde ID\'s worden gebruikt.</string>
     <string name="enable_route_logging">Log routes for execution</string>
     <string name="enable_route_map_display">Display routes for execution</string>
@@ -490,6 +488,7 @@
     <string name="battery_opt_status_not_exempted">Niet vrijgesteld (tik om te wijzigen)</string>
     <string name="phone_permission_detail">WiGLE kan app-audio dempen wanneer u een inkomend gesprek op uw apparaat aanneemt. Deze machtiging laat de app weten dat er geen geluiden meer mogen spelen, zodat u kunt praten.</string>
     <string name="database_stats">Lokale (op het apparaat) database:</string>
+    <string name="storage_usage">Opslag: %1$d%% gebruikt (%2$s vrij)</string>
     <string name="export">Gegevens exporteren</string>
     <string name="backup_restore">Back-up en herstel</string>
     <string name="flag_whole_database">Gehele database markeren voor upload</string>

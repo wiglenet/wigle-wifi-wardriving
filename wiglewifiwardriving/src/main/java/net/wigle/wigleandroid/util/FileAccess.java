@@ -10,7 +10,6 @@ import android.os.Bundle;
 import net.wigle.wigleandroid.MainActivity;
 import net.wigle.wigleandroid.background.BackgroundGuiHandler;
 
-import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
@@ -34,31 +33,12 @@ public class FileAccess {
         final String filename = WIWI_PREFIX + fileDateFormat.format(new Date()) + CSV_EXT + GZ_EXT;
 
 
-        final boolean hasSD = FileUtility.hasSD();
-        File file = null;
         bundle.putString( BackgroundGuiHandler.FILENAME, filename );
-        final String filePath = FileUtility.getUploadFilePath(context);
 
-        if ( hasSD && filePath != null) {
-            final File path = new File( filePath );
-            //noinspection ResultOfMethodCallIgnored
-            path.mkdirs();
-            String openString = filePath + filename;
-            Logging.info("Opening file: " + openString);
-            file = new File( openString );
-            if ( ! file.exists() ) {
-                if (!file.createNewFile()) {
-                    throw new IOException("Could not create file: " + openString);
-                }
-            }
-            bundle.putString( BackgroundGuiHandler.FILEPATH, filePath );
-        }
-
-        final FileOutputStream rawFos = (hasSD && null != file) ? new FileOutputStream( file )
-                : context.openFileOutput( filename, Context.MODE_PRIVATE );
+        final FileOutputStream rawFos = context.openFileOutput( filename, Context.MODE_PRIVATE );
 
         final GZIPOutputStream fos = new GZIPOutputStream( rawFos );
-        fileFilename[0] = file;
+        fileFilename[0] = context.getFileStreamPath( filename );
         fileFilename[1] = filename;
         return fos;
     }

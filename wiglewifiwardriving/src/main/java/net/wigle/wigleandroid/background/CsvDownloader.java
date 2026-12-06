@@ -135,13 +135,9 @@ public class CsvDownloader extends AbstractProgressApiRequest {
 
         String outputIntermediate = null;
         if (outputFileName != null) {
-            //DEBUG: FileUtility.printDirContents(new File(MainActivity.getSDPath()));
-            //ALIBI: for external-storage, our existing "cache" method is fine to write the file,
-            // for internal we must disable using the cache area so we get known filename.
+            //ALIBI: write to the files area rather than the cache area so we get a known filename.
             cacheResult(result, false);
             outputIntermediate = outputFileName;
-
-            //DEBUG: FileUtility.printDirContents(new File(MainActivity.getSDPath()));
         }
         if (outputIntermediate != null && compress) {
             File intermediate = FileUtility.getCsvGzFile(context, outputIntermediate);

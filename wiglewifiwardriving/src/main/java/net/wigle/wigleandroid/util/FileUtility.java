@@ -16,11 +16,7 @@ import java.util.List;
 public class FileUtility {
 
     //directory locations - centrally managed here, but must be in sync with fileProvider definitions
-    private  final static String APP_DIR = "wiglewifi";
-    private final static String APP_SUB_DIR = "/"+APP_DIR+"/";
-    private static final String GPX_DIR = APP_SUB_DIR+"gpx/";
     private final static String KML_DIR = "app_kml";
-    private static final String M8B_DIR = APP_SUB_DIR+"m8b/";
     private final static String SQLITE_BACKUPS_DIR = "sqlite";
 
     public final static String CSV_EXT = ".csv";
@@ -60,27 +56,34 @@ public class FileUtility {
     }
 
     /**
-     * check internal storage for near-fullness
-     * @return true if we're in the danger zone
+     * get the total size of the volume holding a path
+     * @param path a path on the volume
+     * @return the number of bytes, or 0 if it can't be determined
+     */
+    public static long getTotalBytes(File path) {
+        try {
+            StatFs stats = new StatFs(path.getAbsolutePath());
+            return stats.getBlockCountLong() * stats.getBlockSizeLong();
+        } catch (Exception ex) {
+            Logging.error("Unable to determine total space: ",ex);
+            return 0L;
+        }
+    }
+
+    /**
+     * the volume the app stores its database and files on (app-private storage)
+     * @return the root of that volume
+     */
+    public static File getPrimaryStorageVolume() {
+        return Environment.getDataDirectory();
+    }
+
+    /**
+     * check app storage for available space
+     * @return true if there's more than the warning threshold free
      */
     public static boolean checkInternalStorageDangerZone() {
         return getFreeInternalBytes() > WARNING_THRESHOLD_BYTES;
-    }
-
-    /**
-     * check external storage for near-fullness
-     * @return true if we're in the danger zone
-     */
-    public static boolean checkExternalStorageDangerZone() {
-        return getFreeExternalBytes() > WARNING_THRESHOLD_BYTES;
-    }
-
-    /**
-     * get the free bytes on external storage
-     * @return the number of bytes
-     */
-    public static long getFreeExternalBytes() {
-        return FileUtility.getFreeBytes(Environment.getExternalStorageDirectory());
     }
 
     /**
@@ -92,59 +95,19 @@ public class FileUtility {
     }
 
     /**
-     * Core check to determine whether this device has "external" storage the app can use
-     * @return true if we can find it and we have permission
-     */
-    public static boolean hasSD() {
-        if (android.os.Build.VERSION.SDK_INT > android.os.Build.VERSION_CODES.Q) {
-            // past android 10 external doesn't detect properly, but also isn't available
-            return false;
-        }
-        File sdCard = new File(safeFilePath(Environment.getExternalStorageDirectory()) + "/");
-        Logging.info("exists: " + sdCard.exists() + " dir: " + sdCard.isDirectory()
-                + " read: " + sdCard.canRead() + " write: " + sdCard.canWrite()
-                + " path: " + sdCard.getAbsolutePath());
-
-        return sdCard.exists() && sdCard.isDirectory() && sdCard.canRead() && sdCard.canWrite();
-    }
-
-    /**
-     * determine the FS location on which the "external" storage is mounted
-     * @return the string file path
-     */
-    public static String getSDPath() {
-        return safeFilePath(Environment.getExternalStorageDirectory()) + APP_SUB_DIR;
-    }
-
-    /**
-     * Create an output file sensitive to the SD availability of the install - currently used for network temp files and KmlWriter output
+     * Create an output file in app-private storage - currently used for API caches, network temp
+     * files, KML output and DB backups
      * @param context Context of the application
      * @param filename the filename to store
-     * @param internalCacheArea whether to locate this in the cache directory if internal storage
-     * @return tje FileOutputStream of the new file
+     * @param internalCacheArea whether to locate this in the cache directory
+     * @return the FileOutputStream of the new file
      * @throws IOException if unable to create the file/directory.
      */
     public static FileOutputStream createFile(final Context context, final String filename,
                                               final boolean internalCacheArea) throws IOException {
-        final String filepath = getSDPath();
-        final File path = new File(filepath);
-
-        final boolean hasSD = hasSD();
         if (internalCacheArea) {
             File file = new File(context.getCacheDir(), filename);
             Logging.info("creating file: " + file.getCanonicalPath());
-            return new FileOutputStream(file);
-        } else if (hasSD) {
-            //noinspection ResultOfMethodCallIgnored
-            path.mkdirs();
-            final String openString = filepath + filename;
-            Logging.info("openString: " + openString);
-            final File file = new File(openString);
-            if (!file.exists()) {
-                if (!file.createNewFile()) {
-                    throw new IOException("Could not create file: " + openString);
-                }
-            }
             return new FileOutputStream(file);
         }
 
@@ -174,65 +137,51 @@ public class FileUtility {
     }
 
     /**
-     * return the uploads dir if we're using external storage
-     * @return external file location if we're using external/otherwise null
-     * //TODO: do we write uploads to context.getApplicationContext().getFilesDir() if !hasSD?
+     * return the directory upload (and downloaded) CSV files are written to
+     * @param context the context of the application
+     * @return the app files directory path
      */
     public static String getUploadFilePath(final Context context) throws IOException {
-        if ( hasSD() ) {
-            return getSDPath();
-        }
         return context.getApplicationContext().getFilesDir().getCanonicalPath();
     }
 
     /**
-     * return the m8b dir if we're using external storage
-     * @return external file location if we're using external/otherwise null
+     * return the m8b export dir
+     * @param context the context of the application
+     * @return the cache directory path (with trailing slash), or null without a context
      */
     public static String getM8bPath(final Context context) {
-        if ( hasSD() ) {
-            final String externalPath = safeFilePath(Environment.getExternalStorageDirectory()) + M8B_DIR;
-            Logging.debug("Using m8b (external) "+ externalPath);
-            return externalPath;
-        } else if (context != null) {
-            final String internalPath = safeFilePath(context.getCacheDir())+"/";
-            //= safeFilePath(context.getFilesDir()) + M8B_DIR; // if we need to return to files-path for future sharing perms (1/2)
-            Logging.debug("Using m8b (internal)"+ internalPath);
-            return internalPath;
+        if (context == null) {
+            return null;
         }
-        return null;
+        //ALIBI: cache-path so the FileProvider can share it; switch to files-path if exports need to persist
+        final String internalPath = safeFilePath(context.getCacheDir())+"/";
+        Logging.debug("Using m8b (internal)"+ internalPath);
+        return internalPath;
     }
 
     /**
-     * return the GPX dir if we're using external storage
-     * @return external file location if we're using external/otherwise null
+     * return the GPX export dir
+     * @param context the context of the application
+     * @return the cache directory path (with trailing slash), or null without a context
      */
     public static String getGpxPath(final Context context) {
-        if ( hasSD() ) {
-            final String externalPath = safeFilePath(Environment.getExternalStorageDirectory()) + GPX_DIR;
-            Logging.debug("Using gpx (external) "+ externalPath);
-            return externalPath;
-        } else if (context != null) {
-            final String internalPath = safeFilePath(context.getCacheDir())+"/";
-            //= safeFilePath(context.getFilesDir()) + GPX_DIR; // if we need to return to files-path for future sharing perms (2/2)
-            Logging.debug("Using gpx (internal)"+ internalPath);
-            return internalPath;
+        if (context == null) {
+            return null;
         }
-        return null;
+        //ALIBI: cache-path so the FileProvider can share it; switch to files-path if exports need to persist
+        final String internalPath = safeFilePath(context.getCacheDir())+"/";
+        Logging.debug("Using gpx (internal)"+ internalPath);
+        return internalPath;
     }
 
     /**
      * just get the KML location for internal purposes; should be compatible with the results of
      * getKmlDownloadFile
-     * TODO: switch to use cache dir in case of no-external
      * @param context the context of the application
      * @return the string path suitable for intent construction
      */
     public static String getKmlPath(final Context context) {
-        if (hasSD()) {
-            //ALIBI: placing these right in the appdir external in storage for now.
-            return FileUtility.getSDPath();
-        }
         File f = new File(context.getFilesDir(), KML_DIR);
         return f.getAbsolutePath();
     }
@@ -243,10 +192,6 @@ public class FileUtility {
      * @return the string path suitable for intent construction
      */
     public static String getBackupPath(final Context context) {
-        if (hasSD()) {
-            //ALIBI: placing these right in the appdir external in storage for now.
-            return FileUtility.getSDPath();
-        }
         File f = new File(context.getFilesDir(), SQLITE_BACKUPS_DIR);
         return f.getAbsolutePath();
     }
@@ -257,42 +202,26 @@ public class FileUtility {
      * @return the File instance for the path
      */
     public static File getErrorStackPath(final Context context) {
-        if (hasSD()) {
-            return new File(getSDPath());
-        }
         return context.getApplicationContext().getFilesDir();
     }
 
-    public static File getKmlDownloadFile(final Context context, final String fileName, final String localFilePath) {
-        if (hasSD()) {
-            return new File(localFilePath);
-        } else {
-            File dir = new File(context.getFilesDir(), KML_DIR);
-            File file = new File(dir, fileName + KML_EXT);
-            if (!file.exists()) {
-                Logging.error("file does not exist: " + file.getAbsolutePath());
-                return null;
-            } else {
-                //DEBUG: MainActivity.info(file.getAbsolutePath());
-                return file;
-            }
-        }
-    }
-
-    public static File getCsvGzFile(final Context context, final String fileName) throws NullPointerException {
-        File file;
-        if (hasSD()) {
-            file = new File(getSDPath(), fileName);
-        } else {
-            file = new File(context.getFilesDir(), fileName);
-        }
+    public static File getKmlDownloadFile(final Context context, final String fileName) {
+        File dir = new File(context.getFilesDir(), KML_DIR);
+        File file = new File(dir, fileName + KML_EXT);
         if (!file.exists()) {
             Logging.error("file does not exist: " + file.getAbsolutePath());
             return null;
-        } else {
-            //DEBUG: MainActivity.info(file.getAbsolutePath());
-            return file;
         }
+        return file;
+    }
+
+    public static File getCsvGzFile(final Context context, final String fileName) throws NullPointerException {
+        final File file = new File(context.getFilesDir(), fileName);
+        if (!file.exists()) {
+            Logging.error("file does not exist: " + file.getAbsolutePath());
+            return null;
+        }
+        return file;
     }
 
     /**

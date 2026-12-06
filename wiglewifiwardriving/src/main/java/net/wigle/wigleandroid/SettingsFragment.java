@@ -816,7 +816,12 @@ public final class SettingsFragment extends Fragment implements DialogListener {
      * clear cache files (i.e. on creds change)
      */
     private void clearCachefiles() {
-        final File cacheDir = new File(FileUtility.getSDPath());
+        final Context context = getContext();
+        if (null == context) {
+            return;
+        }
+        //ALIBI: API responses are cached in the app cache dir (see FileUtility.createFile)
+        final File cacheDir = context.getCacheDir();
         final File[] cacheFiles = cacheDir.listFiles((dir, name) -> name.matches( ".*-cache\\.json" ));
         if (null != cacheFiles) {
             for (File cache: cacheFiles) {

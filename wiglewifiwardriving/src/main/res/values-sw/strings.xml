@@ -395,8 +395,6 @@
     <string name="disable_throttle">Ili kulemaza udhibiti wa utambazaji wa WiFi: Mfumo -&gt; Advanced -&gt; Chaguzi za Msanidi programu -&gt; kuzima udhibiti wa utambazaji kwa WiFi.</string>
     <string name="no_internal_space_title">Hakuna Nafasi Inayopatikana</string>
     <string name="no_internal_space_message">Hakuna hifadhi ya kutosha ya programu ya ndani kwenye kifaa chako.</string>
-    <string name="no_external_space_title">Hakuna Nafasi Inayopatikana</string>
-    <string name="no_external_space_message">Hakuna hifadhi ya kutosha ya programu ya nje kwenye kifaa chako.</string>
     <string name="no_mxc_space_message">Hakuna uhifadhi wa kutosha wa matumizi ya ndani kwenye kifaa chako kusakinisha hifadhidata ya kutafuta mwendeshaji wa seli. Vitambulisho vinavyotolewa na kifaa vitatumika.</string>
     <string name="enable_route_logging">Njia za batli kwa utekelezaji</string>
     <string name="enable_route_map_display">Onyesha njia kwa utekelezaji</string>
@@ -489,6 +487,7 @@
     <string name="battery_opt_status_not_exempted">Haijaondolewa (gusa kubadilisha)</string>
     <string name="phone_permission_detail">WiGLE inaweza kuzima sauti ya programu unapokubali simu inayoingia kwenye kifaa chako. Ruhusa hii inaambia programu inahitaji kuacha sauti ili uweze kuongea.</string>
     <string name="database_stats">Hifadhidata ya ndani (kwenye kifaa):</string>
+    <string name="storage_usage">Hifadhi: %1$d%% imetumika (%2$s wazi)</string>
     <string name="export">Hamisha data</string>
     <string name="backup_restore">Hifadhi rudufu na kurejesha</string>
     <string name="flag_whole_database">Weka hifadhidata nzima kwa upakiaji</string>

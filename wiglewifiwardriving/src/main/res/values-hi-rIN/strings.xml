@@ -395,8 +395,6 @@
     <string name="disable_throttle">WiFi स्कैन थ्रॉटलिंग को अक्षम करने के लिए: सिस्टम -&gt; उन्नत -&gt; डेवलपर विकल्प -&gt; WiFi स्कैन थ्रॉटलिंग को बंद करें.</string>
     <string name="no_internal_space_title">कोई स्थान उपलब्ध नहीं है</string>
     <string name="no_internal_space_message">आपके डिवाइस पर पर्याप्त आंतरिक अनुप्रयोग संग्रहण नहीं है.</string>
-    <string name="no_external_space_title">कोई स्थान उपलब्ध नहीं है</string>
-    <string name="no_external_space_message">आपके डिवाइस पर पर्याप्त बाहरी अनुप्रयोग संग्रहण नहीं है.</string>
     <string name="no_mxc_space_message">सेल ऑपरेटर लुकअप डेटाबेस को इंस्टॉल करने के लिए आपके डिवाइस पर पर्याप्त आंतरिक अनुप्रयोग संग्रहण नहीं है. डिवाइस-आपूरित ID का उपयोग किया जाएगा.</string>
     <string name="enable_route_logging">निष्पादन हेतु लॉग रूट</string>
     <string name="enable_route_map_display">निष्पादन हेतु रूट प्रदर्शित करें</string>
@@ -489,6 +487,7 @@
     <string name="battery_opt_status_not_exempted">छूट प्राप्त नहीं (बदलने के लिए टैप करें)</string>
     <string name="phone_permission_detail">जब आप अपने डिवाइस पर आने वाली कॉल स्वीकार करते हैं तो WiGLE एप्लिकेशन का ऑडियो म्यूट कर सकता है। यह अनुमति ऐप को बताती है कि आवाज़ें बंद करनी चाहिए ताकि आप बात कर सकें।</string>
     <string name="database_stats">स्थानीय (डिवाइस पर) डेटाबेस:</string>
+    <string name="storage_usage">स्टोरेज: %1$d%% उपयोग में (%2$s खाली)</string>
     <string name="export">डेटा निर्यात</string>
     <string name="backup_restore">बैकअप और पुनर्स्थापना</string>
     <string name="flag_whole_database">अपलोड के लिए पूरा डेटाबेस सेट करें</string>

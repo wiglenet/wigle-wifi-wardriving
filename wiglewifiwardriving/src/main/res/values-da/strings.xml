@@ -396,8 +396,6 @@
     <string name="disable_throttle">Sådan deaktiveres WiFi-scanning-throttling: System -> Avanceret -> Udviklerindstillinger -> WiFi-scanning-throttling til slukket.</string>
     <string name="no_internal_space_title">Ingen plads tilgængelig</string>
     <string name="no_internal_space_message">Der er ikke nok intern applikationslagring på din enhed.</string>
-    <string name="no_external_space_title">Ingen plads tilgængelig</string>
-    <string name="no_external_space_message">Der er ikke nok ekstern applikationslagring på din enhed.</string>
     <string name="no_mxc_space_message">Der er ikke nok intern applikationslagring på din enhed til at installere opslagningsdatabasen for celleoperatøren. Enheds-leverede ID\'er bruges.</string>
     <string name="enable_route_logging">Log ruter til udførelse</string>
     <string name="enable_route_map_display">Vis ruter til udførelse</string>
@@ -490,6 +488,7 @@
     <string name="battery_opt_status_not_exempted">Ikke fritaget (tryk for at ændre)</string>
     <string name="phone_permission_detail">WiGLE kan slå app-lyd fra, når du besvarer et indgående opkald på din enhed. Denne tilladelse fortæller appen, at den skal stoppe med at afspille lyde, så du kan tale.</string>
     <string name="database_stats">Lokal (på enheden) database:</string>
+    <string name="storage_usage">Lager: %1$d%% brugt (%2$s ledig)</string>
     <string name="export">Dataeksport</string>
     <string name="backup_restore">Sikkerhedskopi og gendannelse</string>
     <string name="flag_whole_database">Angiv hele databasen til upload</string>

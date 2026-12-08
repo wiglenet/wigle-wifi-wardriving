@@ -396,8 +396,6 @@
     <string name="disable_throttle">WiFi 스캔 조절을 비활성화하려면 : 시스템-> 고급-> 개발자 옵션-> WiFi 스캔 조절을 끕니다.</string>
     <string name="no_internal_space_title">사용 가능한 공간이 없습니다</string>
     <string name="no_internal_space_message">기기에 내부 애플리케이션 저장소가 충분하지 않습니다.</string>
-    <string name="no_external_space_title">사용 가능한 공간이 없습니다</string>
-    <string name="no_external_space_message">기기에 외부 애플리케이션 저장소가 충분하지 않습니다.</string>
     <string name="no_mxc_space_message">셀 운영자 조회 데이터베이스를 설치하기에 디바이스에 내부 애플리케이션 스토리지가 충분하지 않습니다. 장치 제공 ID가 사용됩니다.</string>
     <string name="enable_route_logging">실행을위한 로그 경로</string>
     <string name="enable_route_map_display">실행 경로 표시</string>
@@ -490,6 +488,7 @@
     <string name="battery_opt_status_not_exempted">제외되지 않음 (탭하여 변경)</string>
     <string name="phone_permission_detail">WiGLE은 기기에서 수신 전화를 받을 때 앱 오디오를 음소거할 수 있습니다. 이 권한은 통화할 수 있도록 앱이 소리를 재생하지 않아야 함을 알려 줍니다.</string>
     <string name="database_stats">로컬(기기) 데이터베이스:</string>
+    <string name="storage_usage">저장공간: %1$d%% 사용 중 (%2$s 남음)</string>
     <string name="export">데이터 내보내기</string>
     <string name="backup_restore">백업 및 복원</string>
     <string name="flag_whole_database">업로드용 전체 데이터베이스로 설정</string>

@@ -276,7 +276,7 @@ public final class UploadsListAdapter extends AbstractListAdapter<Upload> {
                     Context c = fragment.getContext();
                     if (null != c) {
                         // content:// url for the file.
-                        File file = FileUtility.getKmlDownloadFile(c, transId, localFilePath);
+                        File file = FileUtility.getKmlDownloadFile(c, transId);
                         if (file != null) {
                             Uri fileUri = FileProvider.getUriForFile(fragment.getContext(),
                                     MainActivity.getMainActivity().getApplicationContext().getPackageName() +

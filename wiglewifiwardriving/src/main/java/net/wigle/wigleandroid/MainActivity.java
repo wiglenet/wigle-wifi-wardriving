@@ -635,10 +635,6 @@ public final class MainActivity extends AppCompatActivity implements TextToSpeec
             for (int i = 0; i < permissionsNeeded.size(); i++) {
                 if (i > 0) message += ", ";
                 message += permissionsNeeded.get(i);
-            }
-
-            if (permissionsList.contains(Manifest.permission.WRITE_EXTERNAL_STORAGE)) {
-                message = mainActivity.getString(R.string.allow_storage);
             } */
 
             Logging.info("no permission for " + permissionsNeeded);
@@ -725,22 +721,6 @@ public final class MainActivity extends AppCompatActivity implements TextToSpeec
                 }
                 if (phoneDeclined != null) {
                     permPrefs.edit().putBoolean(PreferenceKeys.PREF_PHONE_PERMISSION_DECLINED, phoneDeclined).apply();
-                }
-
-                boolean restart = false;
-                for (int i = 0; i < permissions.length; i++) {
-                    final String permission = permissions[i];
-                    if (Manifest.permission.WRITE_EXTERNAL_STORAGE.equals(permission)
-                            && grantResults[i] == PackageManager.PERMISSION_GRANTED) {
-                        restart = true;
-                        break;
-                    }
-                }
-
-                if (restart) {
-                    // restart the app now that we can talk to the database
-                    Logging.info("Restarting to pick up storage permission");
-                    finishSoon(FINISH_TIME_MILLIS, true);
                 }
                 return;
             }
@@ -2991,18 +2971,12 @@ public final class MainActivity extends AppCompatActivity implements TextToSpeec
         ExecutorService executor = Executors.newSingleThreadExecutor();
         Handler handler = new Handler(Looper.getMainLooper());
         executor.execute(() -> {
-            boolean safe;
-            boolean external = FileUtility.hasSD();
-            if (external) {
-                safe = FileUtility.checkExternalStorageDangerZone();
-            } else {
-                safe = FileUtility.checkInternalStorageDangerZone();
-            }
+            final boolean safe = FileUtility.checkInternalStorageDangerZone();
             handler.post(() -> {
                 if (!safe) {
                     AlertDialog.Builder iseDlgBuilder = new AlertDialog.Builder(this);
-                    iseDlgBuilder.setMessage(external?R.string.no_external_space_message:R.string.no_internal_space_message)
-                            .setTitle(external?R.string.no_external_space_title:R.string.no_internal_space_title)
+                    iseDlgBuilder.setMessage(R.string.no_internal_space_message)
+                            .setTitle(R.string.no_internal_space_title)
                             .setCancelable(true)
                             .setPositiveButton(R.string.ok, (dialog, which) -> {
                                 if (null != dialog) {

@@ -36,12 +36,10 @@ import static net.wigle.wigleandroid.util.FileUtility.SQL_EXT;
 
 public class MxcDatabaseHelper extends SQLiteOpenHelper {
     private static final String MXC_DB_NAME = "mmcmnc"+SQL_EXT;
-    private static final String EXTERNAL_DATABASE_PATH = FileUtility.getSDPath();
     private static final int MXC_DATABASE_VERSION = 1;
     private static final int MAX_INSTALL_TRIES = 5;
 
     private final Context context;
-    private final boolean hasSD;
     private SQLiteDatabase db;
     private final SharedPreferences prefs;
 
@@ -54,21 +52,11 @@ public class MxcDatabaseHelper extends SQLiteOpenHelper {
     public MxcDatabaseHelper(Context context, final SharedPreferences prefs) {
         super(context, MXC_DB_NAME, null, MXC_DATABASE_VERSION);
         this.context = context;
-        hasSD = FileUtility.hasSD();
         this.prefs = prefs;
     }
 
     private File getMxcFile() {
-        final File dbFile;
-        if (hasSD) {
-            final String mxcPath = EXTERNAL_DATABASE_PATH + MXC_DB_NAME;
-            dbFile = new File(mxcPath);
-        }
-        else {
-            dbFile = new File(context.getApplicationContext().getFilesDir(),
-                    MXC_DB_NAME);
-        }
-        return dbFile;
+        return new File(context.getApplicationContext().getFilesDir(), MXC_DB_NAME);
     }
 
     private boolean isPresent() {

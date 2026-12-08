@@ -210,7 +210,6 @@ public class ObservationUploader extends AbstractProgressApiRequest {
         final Object[] fileFilename = new Object[2];
         try (final OutputStream fos = FileAccess.getOutputStream( context, bundle, fileFilename )) {
             final File file = (File) fileFilename[0];
-            final String filename = (String) fileFilename[1];
 
             // write file
             ObservationUploader.CountStats countStats = new ObservationUploader.CountStats();
@@ -244,8 +243,7 @@ public class ObservationUploader extends AbstractProgressApiRequest {
             sendBundledMessage( Status.UPLOADING.ordinal(), bundle );
 
             // send file
-            final boolean hasSD = FileUtility.hasSD();
-            final String absolutePath = hasSD ? file.getAbsolutePath() : context.getFileStreamPath(filename).getAbsolutePath();
+            final String absolutePath = file.getAbsolutePath();
 
             Logging.info("authName: " + authName);
 

@@ -396,8 +396,6 @@
     <string name="disable_throttle">Aby wyłączyć ograniczanie skanowania Wi-Fi: System -> Zaawansowane -> Opcje programisty -> Ograniczanie skanowania Wi-Fi, aby wyłączyć.</string>
     <string name="no_internal_space_title">Brak dostępnego miejsca</string>
     <string name="no_internal_space_message">W urządzeniu nie ma wystarczającej ilości pamięci wewnętrznej na aplikacje.</string>
-    <string name="no_external_space_title">Brak dostępnego miejsca</string>
-    <string name="no_external_space_message">W urządzeniu nie ma wystarczającej ilości pamięci zewnętrznej na aplikacje.</string>
     <string name="no_mxc_space_message">W urządzeniu nie ma wystarczającej ilości pamięci wewnętrznej do zainstalowania bazy danych wyszukiwania operatora komórki. Zostaną użyte identyfikatory dostarczone przez urządzenie.</string>
     <string name="enable_route_logging">Zaloguj trasy do wykonania</string>
     <string name="enable_route_map_display">Wyświetl trasy do wykonania</string>
@@ -490,6 +488,7 @@
     <string name="battery_opt_status_not_exempted">Nie zwolnione (dotknij, aby zmienić)</string>
     <string name="phone_permission_detail">WiGLE może wyciszyć dźwięk aplikacji po odebraniu połączenia przychodzącego na urządzeniu. To uprawnienie informuje aplikację, że ma przestać odtwarzać dźwięki, aby można było rozmawiać.</string>
     <string name="database_stats">Lokalna baza danych (w urządzeniu):</string>
+    <string name="storage_usage">Pamięć: %1$d%% zajęte (%2$s wolne)</string>
     <string name="export">Eksport danych</string>
     <string name="backup_restore">Kopia zapasowa i przywracanie</string>
     <string name="flag_whole_database">Oznacz całą bazę do przesłania</string>

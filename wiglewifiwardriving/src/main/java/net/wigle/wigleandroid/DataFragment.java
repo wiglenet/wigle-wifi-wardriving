@@ -32,6 +32,7 @@ import android.content.SharedPreferences;
 import android.media.AudioManager;
 import android.os.Build;
 import android.os.Bundle;
+import android.text.format.Formatter;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -48,6 +49,7 @@ import android.widget.AdapterView;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.ProgressBar;
 import android.widget.Spinner;
 import android.widget.TextView;
 
@@ -56,6 +58,7 @@ import static net.wigle.wigleandroid.background.GpxExportRunnable.EXPORT_GPX_DIA
 
 import com.google.android.material.textfield.TextInputLayout;
 
+import java.io.File;
 import java.text.NumberFormat;
 import java.util.Locale;
 import java.util.concurrent.Future;
@@ -131,7 +134,10 @@ public final class DataFragment extends Fragment implements DialogListener {
         super.onViewCreated(view, savedInstanceState);
         ViewCompat.setOnApplyWindowInsetsListener(view, (v, insets) -> {
             final Insets navBars = insets.getInsets(WindowInsetsCompat.Type.navigationBars());
-            v.setPadding(0, 0, 0, navBars.bottom);
+            //ALIBI: in landscape the nav bar (and any cutout) sits at a side edge; keep content out from under it
+            final Insets sides = insets.getInsets(WindowInsetsCompat.Type.navigationBars()
+                    | WindowInsetsCompat.Type.displayCutout());
+            v.setPadding(sides.left, 0, sides.right, navBars.bottom);
             return insets;
         });
         //hack manual padding
@@ -139,7 +145,7 @@ public final class DataFragment extends Fragment implements DialogListener {
             final Context context = getContext();
             int navBarHeight = context == null ? 0 : LayoutUtil.getNavigationBarHeight(getActivity(), context.getResources());
             if (navBarHeight > 0 && view.getPaddingBottom() == 0) {
-                view.setPadding(0, 0, 0, navBarHeight);
+                view.setPadding(view.getPaddingLeft(), 0, view.getPaddingRight(), navBarHeight);
             }
             if (view.isAttachedToWindow()) {
                 ViewCompat.requestApplyInsets(view);
@@ -147,7 +153,36 @@ public final class DataFragment extends Fragment implements DialogListener {
         });
     }
 
+    /**
+     * show how full the volume holding the database is
+     * @param view the data tab root view
+     */
+    private void setupStorageUsage(final View view) {
+        final TextView usageText = view.findViewById(R.id.storage_usage_text);
+        final ProgressBar usageBar = view.findViewById(R.id.storage_usage_bar);
+        if (null == usageText || null == usageBar) {
+            return;
+        }
+        final File volume = FileUtility.getPrimaryStorageVolume();
+        final long total = FileUtility.getTotalBytes(volume);
+        final long free = FileUtility.getFreeBytes(volume);
+        if (total <= 0 || free == Long.MAX_VALUE) {
+            // ALIBI: StatFs failed; don't draw a made-up number
+            usageText.setVisibility(GONE);
+            usageBar.setVisibility(GONE);
+            return;
+        }
+        final int percentUsed = (int) Math.max(0, Math.min(100,
+                Math.round(100.0 * (total - free) / total)));
+        usageBar.setProgress(percentUsed);
+        usageText.setText(getString(R.string.storage_usage, percentUsed,
+                Formatter.formatShortFileSize(view.getContext(), free)));
+        usageText.setVisibility(VISIBLE);
+        usageBar.setVisibility(VISIBLE);
+    }
+
     private void setupDbInfo(final View view) {
+        setupStorageUsage(view);
         final TextView totalWifi = view.findViewById(R.id.database_wifi);
         final TextView totalBt = view.findViewById(R.id.database_bt);
         final TextView totalCell = view.findViewById(R.id.database_cell);

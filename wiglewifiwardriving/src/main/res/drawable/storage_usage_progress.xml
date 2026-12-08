@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Database tab storage bar: the material horizontal progress track, at 3x its 4dp height,
+     with pill-rounded ends -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@android:id/background">
+        <shape android:shape="rectangle"
+            android:tint="?android:attr/colorControlNormal">
+            <!-- tint keeps this alpha: a faint track, like the platform's disabledAlpha one -->
+            <solid android:color="#4DFFFFFF" />
+            <corners android:radius="@dimen/storage_usage_bar_corner_radius" />
+            <size android:height="@dimen/storage_usage_bar_height" />
+        </shape>
+    </item>
+    <item android:id="@android:id/progress">
+        <!-- scale rather than clip, so the filled end is rounded too -->
+        <scale android:scaleWidth="100%">
+            <shape android:shape="rectangle"
+                android:tint="?android:attr/colorControlActivated">
+                <solid android:color="#FFFFFFFF" />
+                <corners android:radius="@dimen/storage_usage_bar_corner_radius" />
+                <size android:height="@dimen/storage_usage_bar_height" />
+            </shape>
+        </scale>
+    </item>
+</layer-list>

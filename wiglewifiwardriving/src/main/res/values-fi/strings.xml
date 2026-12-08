@@ -396,8 +396,6 @@
     <string name="disable_throttle">WiFi-skannauksen kuristustoiminnon poistaminen käytöstä: Järjestelmä -> Lisäasetukset -> Kehittäjäasetukset -> WiFi-skannauksen kuristus pois päältä.</string>
     <string name="no_internal_space_title">Ei tilaa käytettävissä</string>
     <string name="no_internal_space_message">Laitteellasi ei ole tarpeeksi sisäistä sovellusmuistia.</string>
-    <string name="no_external_space_title">Ei tilaa käytettävissä</string>
-    <string name="no_external_space_message">Laitteellasi ei ole tarpeeksi ulkoista sovellusmuistia.</string>
     <string name="no_mxc_space_message">Laitteellasi ei ole tarpeeksi sisäistä sovellusmuistia solu-operaattorin hakutietokannan asentamiseen. Laitteen toimittamia tunnuksia käytetään.</string>
     <string name="enable_route_logging">Lokitiet suoritettavia reittejä</string>
     <string name="enable_route_map_display">Näytä suoritettavat reitit</string>
@@ -490,6 +488,7 @@
     <string name="battery_opt_status_not_exempted">Ei vapautettu (napauta muuttaaksesi)</string>
     <string name="phone_permission_detail">WiGLE voi mykistää sovelluksen äänen, kun hyväksyt saapuvan puhelun laitteellasi. Tämä käyttöoikeus kertoo sovellukselle, että äänentoisto on lopetettava, jotta voit puhua.</string>
     <string name="database_stats">Paikallinen (laitteessa) tietokanta:</string>
+    <string name="storage_usage">Tallennustila: %1$d%% käytetty (%2$s vapaana)</string>
     <string name="export">Tietojen vienti</string>
     <string name="backup_restore">Varmuuskopiointi ja palautus</string>
     <string name="flag_whole_database">Merkitse koko tietokanta lähetettäväksi</string>

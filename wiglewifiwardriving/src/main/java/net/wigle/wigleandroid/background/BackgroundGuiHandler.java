@@ -155,7 +155,7 @@ public class BackgroundGuiHandler extends Handler {
                                 final String filePath = msg.peekData().getString(FILEPATH);
                                 //MainActivity.debug("File: "+filePath+" ("+fileName+")");
                                 if (null != filePath) {
-                                    File file = FileUtility.getKmlDownloadFile(this.context, removeFileExtension(fileName), filePath);
+                                    File file = FileUtility.getKmlDownloadFile(this.context, removeFileExtension(fileName));
                                     if (file == null || !file.exists()) {
                                         showError(fm, msg, status);
                                         Logging.error("UNABLE to export file - no access to " + filePath + " - " + fileName);

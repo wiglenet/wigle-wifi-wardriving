@@ -396,8 +396,6 @@
     <string name="disable_throttle">Det er ikke nok intern applikasjonslagring på enheten din til å installere oppslagdatabasen for celleoperatøren. Enhetsleverte ID-er vil bli brukt.</string>
     <string name="no_internal_space_title">Ingen plass tilgjengelig</string>
     <string name="no_internal_space_message">Det er ikke nok intern applikasjonslagring på enheten din.</string>
-    <string name="no_external_space_title">Ingen plass tilgjengelig</string>
-    <string name="no_external_space_message">Det er ikke nok ekstern applikasjonslagring på enheten din.</string>
     <string name="no_mxc_space_message">Det er ikke nok intern applikasjonslagring på enheten din til å installere oppslagdatabasen for celleoperatøren. Enhetsleverte ID-er vil bli brukt.</string>
     <string name="enable_route_logging">Logg ruter for utførelse</string>
     <string name="enable_route_map_display">Vis ruter for utførelse</string>
@@ -490,6 +488,7 @@
     <string name="battery_opt_status_not_exempted">Ikkje fritatt (trykk for å endre)</string>
     <string name="phone_permission_detail">WiGLE kan dempe app-lyd når du svarer på ein innkommande samtale på eininga di. Løyvet fortel appen at ho skal slutte å lage lyd, så du kan snakke.</string>
     <string name="database_stats">Lokal (på eininga) database:</string>
+    <string name="storage_usage">Lagring: %1$d%% brukt (%2$s ledig)</string>
     <string name="export">Dataeksport</string>
     <string name="backup_restore">Tryggingskopi og gjenoppretting</string>
     <string name="flag_whole_database">Set heile databasen for opplasting</string>

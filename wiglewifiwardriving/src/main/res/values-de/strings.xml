@@ -395,8 +395,6 @@
     <string name="disable_throttle">So deaktivieren Sie die WLAN-Scan-Drosselung: System -> Erweitert -> Entwickleroptionen -> WLAN-Scan-Drosselung auf Aus.</string>
     <string name="no_internal_space_title">Kein Speicher verfügbar</string>
     <string name="no_internal_space_message">Auf Ihrem Gerät ist nicht genügend interner Anwendungsspeicher vorhanden.</string>
-    <string name="no_external_space_title">Kein Speicher verfügbar</string>
-    <string name="no_external_space_message">Auf Ihrem Gerät ist nicht genügend externer Anwendungsspeicher vorhanden.</string>
     <string name="no_mxc_space_message">Auf Ihrem Gerät ist nicht genügend interner Anwendungsspeicher vorhanden, um die Suchdatenbank für Mobilfunkbetreiber zu installieren. Vom Gerät bereitgestellte IDs werden verwendet.</string>
     <string name="enable_route_logging">Routen zur Ausführung protokollieren</string>
     <string name="enable_route_map_display">Routen zur Ausführung anzeigen</string>
@@ -490,6 +488,7 @@
     <string name="battery_opt_status_not_exempted">Nicht ausgenommen (tippen zum Ändern)</string>
     <string name="phone_permission_detail">WiGLE kann die App-Audioausgabe stumm schalten, wenn Sie einen eingehenden Anruf auf Ihrem Gerät annehmen. Mit dieser Berechtigung erfährt die App, dass sie keine Töne mehr abspielen soll, damit Sie sprechen können.</string>
     <string name="database_stats">Lokale (geräteinterne) Datenbank:</string>
+    <string name="storage_usage">Speicher: %1$d%% belegt (%2$s frei)</string>
     <string name="export">Datenexport</string>
     <string name="backup_restore">Sichern und Wiederherstellen</string>
     <string name="flag_whole_database">Gesamte Datenbank zum Upload markieren</string>

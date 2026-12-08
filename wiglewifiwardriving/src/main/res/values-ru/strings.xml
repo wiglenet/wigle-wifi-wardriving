@@ -352,8 +352,6 @@
     <string name="disable_throttle">Чтобы снять ограничение сканирования Wi-Fi, перейдите в \"Настройки\" -> \"Система\" -> "\"Дополнительно -> \"Для разработчиков\" -> и отключите \"Ограничивать поиск сетей Wi-Fi\".</string>
     <string name="no_internal_space_title">Нет свободного места</string>
     <string name="no_internal_space_message">На вашем устройстве недостаточно памяти внутреннего хранилища приложений.</string>
-    <string name="no_external_space_title">Нет свободного места</string>
-    <string name="no_external_space_message">На вашем устройстве недостаточно внешнего хранилища приложений.</string>
     <string name="no_mxc_space_message">На вашем устройстве недостаточно внутренней памяти для установки базы данных для поиска сотовых операторов. Будут использоваться предоставленные устройством идентификаторы.</string>
     <string name="enable_route_logging">Журнал маршрутов для выполнения</string>
     <string name="enable_route_map_display">Показать маршруты для выполнения</string>
@@ -490,6 +488,7 @@
     <string name="battery_opt_status_not_exempted">Не исключено (нажмите для изменения)</string>
     <string name="phone_permission_detail">WiGLE может приглушить звук приложения, когда вы принимаете входящий вызов на устройстве. Это разрешение сообщает приложению, что нужно прекратить воспроизведение звуков, чтобы вы могли говорить.</string>
     <string name="database_stats">Локальная база данных (на устройстве):</string>
+    <string name="storage_usage">Хранилище: использовано %1$d%% (свободно %2$s)</string>
     <string name="export">Экспорт данных</string>
     <string name="backup_restore">Резервное копирование и восстановление</string>
     <string name="flag_whole_database">Пометить всю базу для выгрузки</string>

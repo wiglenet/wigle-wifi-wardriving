@@ -396,8 +396,6 @@
     <string name="disable_throttle">Per disabilitare la limitazione della scansione WiFi: Sistema -> Avanzate -> Opzioni sviluppatore -> Limitazione della scansione WiFi disattivata.</string>
     <string name="no_internal_space_title">Nessuno spazio disponibile</string>
     <string name="no_internal_space_message">Non c\'è abbastanza memoria interna per l\'applicazione sul tuo dispositivo.</string>
-    <string name="no_external_space_title">Nessuno spazio disponibile</string>
-    <string name="no_external_space_message">Non è disponibile memoria sufficiente per l\'applicazione esterna sul dispositivo.</string>
     <string name="no_mxc_space_message">La memoria interna dell\'applicazione non è sufficiente sul dispositivo per installare il database di ricerca dell\'operatore di cella. Verranno utilizzati gli ID forniti dal dispositivo.</string>
     <string name="enable_route_logging">Registra le rotte per l\'esecuzione</string>
     <string name="enable_route_map_display">Visualizza percorsi per l\'esecuzione</string>
@@ -490,6 +488,7 @@
     <string name="battery_opt_status_not_exempted">Non esonerato (tocca per modificare)</string>
     <string name="phone_permission_detail">WiGLE può disattivare l\'audio dell\'app quando accetti una chiamata in arrivo sul dispositivo. Questo permesso comunica all\'app di interrompere i suoni per permetterti di parlare.</string>
     <string name="database_stats">Database locale (sul dispositivo):</string>
+    <string name="storage_usage">Spazio di archiviazione: %1$d%% usato (%2$s liberi)</string>
     <string name="export">Esportazione dati</string>
     <string name="backup_restore">Backup e ripristino</string>
     <string name="flag_whole_database">Imposta l’intero database per il caricamento</string>

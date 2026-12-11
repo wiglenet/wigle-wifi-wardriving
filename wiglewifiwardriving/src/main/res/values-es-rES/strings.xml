@@ -348,6 +348,7 @@
     <string name="hide_oui">Ocultar OUI</string>
     <string name="block_mac">Bloquear</string>
     <string name="clear_db_button">Borrar base de datos</string>
+    <string name="clear_db_uploading">No se puede borrar la base de datos mientras hay una carga o importación en curso.</string>
     <string name="clear_db_text">Eliminar todas las observaciones locales</string>
     <string name="delete_db_confirm">¿Está seguro de que desea borrar sus datos locales? Puede volver a descargar datos de red desde WiGLE, pero se perderá la información de posición y observación.</string>
     <string name="no_wigle_conn">No se puede conectar a WiGLE. Compruebe su conexión y vuelva a intentarlo.</string>
@@ -488,6 +489,14 @@
     <string name="phone_permission_detail">WiGLE puede silenciar el audio de la aplicación cuando aceptas una llamada entrante en tu dispositivo. Este permiso indica a la aplicación que debe dejar de reproducir sonidos para que puedas hablar.</string>
     <string name="database_stats">Base de datos local (en el dispositivo):</string>
     <string name="storage_usage">Almacenamiento: %1$d%% usado (%2$s libres)</string>
+    <string name="storage_wigle">WiGLE</string>
+    <string name="storage_not_wigle">Otras aplicaciones y sistema</string>
+    <string name="storage_database">Base de datos</string>
+    <string name="storage_backups">Copias de seguridad</string>
+    <string name="storage_uploads">Cargas y exportaciones</string>
+    <string name="storage_imports">Importaciones</string>
+    <string name="storage_cache">Caché</string>
+    <string name="storage_other">Otros</string>
     <string name="export">Exportar datos</string>
     <string name="backup_restore">Copia de seguridad y restauración</string>
     <string name="flag_whole_database">Marcar toda la base de datos para subir</string>

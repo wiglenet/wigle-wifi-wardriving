@@ -349,6 +349,7 @@
     <string name="hide_oui">OUI elrejtése</string>
     <string name="block_mac">Blokkolás</string>
     <string name="clear_db_button">Adatbázis törlése</string>
+    <string name="clear_db_uploading">Az adatbázis nem törölhető feltöltés vagy importálás közben.</string>
     <string name="clear_db_text">Összes helyi megfigyelés törlése</string>
     <string name="delete_db_confirm">Biztos, hogy törli a helyi adatokat? Újra letöltheti a hálózati adatokat a WiGLE-ről, de a pozíció- és megfigyelési információk elvesznek.</string>
     <string name="no_wigle_conn">Nem sikerült kapcsolódni a WiGLE-höz. Ellenőrizze a kapcsolatot, és próbálkozzon újra.</string>
@@ -489,6 +490,14 @@
     <string name="phone_permission_detail">A WiGLE elnémíthatja az alkalmazás hangját, ha fogad egy bejövő hívást az eszközén. Ez az engedély közli az alkalmazással, hogy le kell állítania a hangokat, hogy Ön beszélhessen.</string>
     <string name="database_stats">Helyi (eszközön lévő) adatbázis:</string>
     <string name="storage_usage">Tárhely: %1$d%% foglalt (%2$s szabad)</string>
+    <string name="storage_wigle">WiGLE</string>
+    <string name="storage_not_wigle">Más alkalmazások és rendszer</string>
+    <string name="storage_database">Adatbázis</string>
+    <string name="storage_backups">Biztonsági mentések</string>
+    <string name="storage_uploads">Feltöltések és exportok</string>
+    <string name="storage_imports">Importok</string>
+    <string name="storage_cache">Gyorsítótár</string>
+    <string name="storage_other">Egyéb</string>
     <string name="export">Adatexport</string>
     <string name="backup_restore">Biztonsági mentés és visszaállítás</string>
     <string name="flag_whole_database">A teljes adatbázis jelölése feltöltésre</string>

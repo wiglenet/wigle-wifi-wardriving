@@ -349,6 +349,7 @@
     <string name="hide_oui">Hide OUI</string>
     <string name="block_mac">Block</string>
     <string name="clear_db_button">Clear DB</string>
+    <string name="clear_db_uploading">Databasen kan ikkje tømmast medan ei opplasting eller import pågår.</string>
     <string name="clear_db_text">Delete all local observations</string>
     <string name="delete_db_confirm">Are you sure you want to clear your local data? You can re-download network data from WiGLE, but position and observation information will be lost.</string>
     <string name="no_wigle_conn">Unable to connect to WiGLE. Please check your connection and retry.</string>
@@ -489,6 +490,14 @@
     <string name="phone_permission_detail">WiGLE kan dempe app-lyd når du svarer på ein innkommande samtale på eininga di. Løyvet fortel appen at ho skal slutte å lage lyd, så du kan snakke.</string>
     <string name="database_stats">Lokal (på eininga) database:</string>
     <string name="storage_usage">Lagring: %1$d%% brukt (%2$s ledig)</string>
+    <string name="storage_wigle">WiGLE</string>
+    <string name="storage_not_wigle">Andre appar og system</string>
+    <string name="storage_database">Database</string>
+    <string name="storage_backups">Tryggleikskopiar</string>
+    <string name="storage_uploads">Opplastingar og eksportar</string>
+    <string name="storage_imports">Importar</string>
+    <string name="storage_cache">Hurtigbuffer</string>
+    <string name="storage_other">Anna</string>
     <string name="export">Dataeksport</string>
     <string name="backup_restore">Tryggingskopi og gjenoppretting</string>
     <string name="flag_whole_database">Set heile databasen for opplasting</string>

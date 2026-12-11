@@ -349,6 +349,7 @@
     <string name="hide_oui">OUI 숨기기</string>
     <string name="block_mac">블록</string>
     <string name="clear_db_button">DB 지우기</string>
+    <string name="clear_db_uploading">업로드 또는 가져오기가 진행 중일 때는 데이터베이스를 지울 수 없습니다.</string>
     <string name="clear_db_text">모든 로컬 관찰 삭제</string>
     <string name="delete_db_confirm">로컬 데이터를 지우시겠습니까? WiGLE에서 네트워크 데이터를 다시 다운로드 할 수 있지만 위치 및 관찰 정보는 손실됩니다.</string>
     <string name="no_wigle_conn">WiGle에 연결할 수 없습니다. 연결을 확인하고 다시 시도하십시오.</string>
@@ -489,6 +490,14 @@
     <string name="phone_permission_detail">WiGLE은 기기에서 수신 전화를 받을 때 앱 오디오를 음소거할 수 있습니다. 이 권한은 통화할 수 있도록 앱이 소리를 재생하지 않아야 함을 알려 줍니다.</string>
     <string name="database_stats">로컬(기기) 데이터베이스:</string>
     <string name="storage_usage">저장공간: %1$d%% 사용 중 (%2$s 남음)</string>
+    <string name="storage_wigle">WiGLE</string>
+    <string name="storage_not_wigle">다른 앱 및 시스템</string>
+    <string name="storage_database">데이터베이스</string>
+    <string name="storage_backups">백업</string>
+    <string name="storage_uploads">업로드 및 내보내기</string>
+    <string name="storage_imports">가져오기</string>
+    <string name="storage_cache">캐시</string>
+    <string name="storage_other">기타</string>
     <string name="export">데이터 내보내기</string>
     <string name="backup_restore">백업 및 복원</string>
     <string name="flag_whole_database">업로드용 전체 데이터베이스로 설정</string>

@@ -18,10 +18,14 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 import java.util.NoSuchElementException;
+import java.util.Set;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -375,8 +379,9 @@ public final class DatabaseHelper extends Thread {
             return new DBUpdate(Op.DELETE_ROUTE, null, 0, 0, 0, runId, completion, null, error);
         }
 
-        static DBUpdate recordUpload(final List<ContentValues> uploads) {
-            return new DBUpdate(Op.RECORD_UPLOAD, null, 0, 0, 0, 0L, null, null, null, uploads);
+        static DBUpdate recordUpload(final List<ContentValues> uploads, final CountDownLatch completion,
+                                     final AtomicReference<Exception> error) {
+            return new DBUpdate(Op.RECORD_UPLOAD, null, 0, 0, 0, 0L, completion, null, error, uploads);
         }
 
         static DBUpdate clearDatabase(final CountDownLatch completion, final AtomicInteger result,
@@ -1050,7 +1055,52 @@ public final class DatabaseHelper extends Thread {
             values.put("end_marker", endMarker);
             uploads.add(values);
         }
-        queue.put(DBUpdate.recordUpload(uploads));
+        queue.put(DBUpdate.recordUpload(uploads, null, null));
+    }
+
+    /**
+     * Record uploads known from the server and local files, waiting for the write. Blocking: not for the
+     * main thread. Uploads that already have rows are left as they are.
+     * @param localOriginByTransId transids, and whether each was uploaded from this device
+     * @return the transids that have rows afterward
+     */
+    public Set<String> recordMigratedUploads(final Map<String, Boolean> localOriginByTransId) throws DBException {
+        final List<ContentValues> uploads = new ArrayList<>();
+        for (final Map.Entry<String, Boolean> entry : localOriginByTransId.entrySet()) {
+            final ContentValues values = new ContentValues();
+            values.put("wigle_trans_id", entry.getKey());
+            values.put("local_origin", entry.getValue() ? 1 : 0);
+            values.put("import_state", IMPORT_STATE_PRESENT);
+            uploads.add(values);
+        }
+        enqueueAndWait(DBUpdate.recordUpload(uploads, new CountDownLatch(1), new AtomicReference<>()));
+        // ALIBI: insert failures don't fail the batch, so check what's really there
+        return getLocalOriginByTransId(localOriginByTransId.keySet()).keySet();
+    }
+
+    /**
+     * Look up tracked uploads
+     * @param transIds the transids to look for
+     * @return those with rows, and whether each was uploaded from this device
+     */
+    public Map<String, Boolean> getLocalOriginByTransId(final Collection<String> transIds) throws DBException {
+        checkDB();
+        final Map<String, Boolean> result = new HashMap<>();
+        if (!tableExists(db, UPLOAD_TABLE)) {
+            return result;
+        }
+        for (final String transId : transIds) {
+            if (transId == null) {
+                continue;
+            }
+            try (Cursor cursor = trackedQuery("SELECT local_origin FROM " + UPLOAD_TABLE
+                    + " WHERE wigle_trans_id = ?", new String[]{transId})) {
+                if (cursor.moveToFirst()) {
+                    result.put(transId, cursor.getInt(0) != 0);
+                }
+            }
+        }
+        return result;
     }
 
     public boolean addObservation( final Network network, final Location location, final boolean newForRun ) {

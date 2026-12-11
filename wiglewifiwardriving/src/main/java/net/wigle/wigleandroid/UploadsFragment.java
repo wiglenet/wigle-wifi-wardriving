@@ -41,6 +41,7 @@ import java.io.File;
 import java.text.DecimalFormat;
 import java.text.NumberFormat;
 import java.util.Collections;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -171,6 +172,7 @@ public class UploadsFragment extends ProgressThrobberFragment {
                         public void onTaskSucceeded(UploadsResponse response) {
                             try {
                                 List<File> filesOnDevice = FileUtility.getCsvUploadsAndDownloads(getContext());
+                                final Map<String, Boolean> tracked = trackedUploads(response);
                                 for (Upload u: response.getResults()) {
                                     boolean onDevice = false;
                                     final String withExt = u.getFileName() + FileUtility.GZ_EXT;
@@ -192,9 +194,11 @@ public class UploadsFragment extends ProgressThrobberFragment {
                                             break;
                                         }
                                     }
+                                    u.setCsvOnDevice(onDevice);
                                     if (!onDevice) {
-                                        u.setUploadedFromLocal(false);
-                                        u.setDownloadedToLocal(false);
+                                        final Boolean localOrigin = tracked.get(u.getTransid());
+                                        u.setUploadedFromLocal(Boolean.TRUE.equals(localOrigin));
+                                        u.setDownloadedToLocal(Boolean.FALSE.equals(localOrigin));
                                     }
                                     u.setHumanReadableStatus(statusValue(u.getStatus()));
                                 }
@@ -219,6 +223,20 @@ public class UploadsFragment extends ProgressThrobberFragment {
             }
         } else {
             Logging.error("preventing download because previous is still in progress.");
+        }
+    }
+
+    /** uploads in the response that we have rows for, and whether each came from this device */
+    private static Map<String, Boolean> trackedUploads(final UploadsResponse response) {
+        try {
+            final List<String> transIds = new ArrayList<>();
+            for (final Upload u : response.getResults()) {
+                transIds.add(u.getTransid());
+            }
+            return ListFragment.lameStatic.dbHelper.getLocalOriginByTransId(transIds);
+        } catch (final Exception ex) {
+            Logging.error("unable to look up tracked uploads: " + ex, ex);
+            return Collections.emptyMap();
         }
     }
 

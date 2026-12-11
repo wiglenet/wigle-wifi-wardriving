@@ -88,6 +88,7 @@ import com.google.gson.Gson;
 
 import net.wigle.wigleandroid.background.BssidMatchingAudioThread;
 import net.wigle.wigleandroid.background.ObservationUploader;
+import net.wigle.wigleandroid.background.UploadMigration;
 import net.wigle.wigleandroid.db.DBException;
 import net.wigle.wigleandroid.db.DatabaseHelper;
 import net.wigle.wigleandroid.db.MxcDatabaseHelper;
@@ -509,6 +510,8 @@ public final class MainActivity extends AppCompatActivity implements TextToSpeec
         Logging.info("MAIN: keystore check");
         // rksh 20160202 - api/authuser secure preferences storage
         checkInitKeystore(prefs);
+
+        UploadMigration.startIfNeeded(this, prefs, state.dbHelper, state.apiManager);
 
         // show the list by default
         selectFragment(state.currentTab);

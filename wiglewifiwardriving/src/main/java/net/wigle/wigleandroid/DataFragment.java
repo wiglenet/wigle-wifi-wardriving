@@ -10,6 +10,7 @@ import net.wigle.wigleandroid.background.ObservationImporter;
 import net.wigle.wigleandroid.background.ObservationUploader;
 import net.wigle.wigleandroid.background.KmlWriter;
 import net.wigle.wigleandroid.db.DBException;
+import net.wigle.wigleandroid.db.UploadGuard;
 import net.wigle.wigleandroid.db.DatabaseHelper;
 import net.wigle.wigleandroid.model.NetworkFilterType;
 import net.wigle.wigleandroid.ui.LayoutUtil;
@@ -132,6 +133,9 @@ public final class DataFragment extends Fragment implements DialogListener {
     @Override
     public void onViewCreated(@NonNull View view, Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
+        final Button clearDbButton = view.findViewById(R.id.clear_db);
+        UploadGuard.changes().observe(getViewLifecycleOwner(),
+                changed -> clearDbButton.setEnabled(!UploadGuard.isUploadInFlight()));
         ViewCompat.setOnApplyWindowInsetsListener(view, (v, insets) -> {
             final Insets navBars = insets.getInsets(WindowInsetsCompat.Type.navigationBars());
             //ALIBI: in landscape the nav bar (and any cutout) sits at a side edge; keep content out from under it
@@ -769,7 +773,16 @@ public final class DataFragment extends Fragment implements DialogListener {
             }
             case DELETE_DIALOG: {
                 //blow away the DB
-                ListFragment.lameStatic.dbHelper.clearDatabase();
+                if (ListFragment.lameStatic.dbHelper.clearDatabase() == 0) {
+                    // refused or failed: the observations are still there, so leave the markers alone
+                    final FragmentActivity fa = getActivity();
+                    if (null != fa) {
+                        WiGLEToast.showOverFragment(fa, R.string.error_general,
+                                fa.getString(UploadGuard.isUploadInFlight()
+                                        ? R.string.clear_db_uploading : R.string.error_general));
+                    }
+                    break;
+                }
                 //update markers
                 if (null != editor) {
                     editor.putLong(PreferenceKeys.PREF_DB_MARKER, 0L);

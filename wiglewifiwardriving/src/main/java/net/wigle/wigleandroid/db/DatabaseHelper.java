@@ -52,7 +52,6 @@ import android.content.SharedPreferences;
 import android.content.SharedPreferences.Editor;
 import android.database.Cursor;
 import android.database.CursorWrapper;
-import android.database.DatabaseUtils;
 import android.database.SQLException;
 import android.database.sqlite.SQLiteConstraintException;
 import android.database.sqlite.SQLiteDatabase;
@@ -61,8 +60,10 @@ import android.database.sqlite.SQLiteException;
 import android.database.sqlite.SQLiteStatement;
 import android.location.Location;
 import android.os.Bundle;
+import android.os.CancellationSignal;
 import android.os.Handler;
 import android.os.Message;
+import android.os.OperationCanceledException;
 import android.os.Process;
 
 /**
@@ -221,10 +222,17 @@ public final class DatabaseHelper extends Thread {
     private final AtomicInteger openTrackedCursors = new AtomicInteger();
     /** Held for the whole close sequence so a second caller waits until the file is actually released. */
     private final Object closeLock = new Object();
-    private boolean fullyClosed = false;
+    private volatile boolean fullyClosed = false;
+    /** Cancels the worker's uninterruptible startup count on shutdown. */
+    private final CancellationSignal shutdownSignal = new CancellationSignal();
+    /** Native id of the running worker, or 0 when it is not running. */
+    private volatile int workerTid = 0;
+    /** Previous owner of the file; our worker closes it before touching the db. Worker thread only. */
+    private DatabaseHelper predecessor;
     /**
-     * Process-wide owner of the on-disk file. WAL cannot have two writers; acquire() waits for
-     * the previous helper to finish closing before opening another.
+     * Process-wide owner of the on-disk file. WAL cannot have two writers, so a new helper's
+     * worker (the only writer) waits for the previous helper to finish closing. Held only
+     * briefly: never close or join under this lock, the UI thread takes it.
      */
     private static final Object OWNER_LOCK = new Object();
     private static DatabaseHelper owner;
@@ -414,30 +422,28 @@ public final class DatabaseHelper extends Thread {
     }
 
     /**
-     * Return a new live helper after the previous one (if any) has fully released the file.
+     * Return a new live helper without blocking, so it is safe on the UI thread. Any previous
+     * helper is told to shut down, and the new worker waits for it to release the file.
      * Never reuses a still-running helper: a finishing activity would close it under a new
      * activity that had borrowed it.
-     * <p>
-     * Lock order: {@link #OWNER_LOCK} then {@code closeLock}. Never reverse.
      */
     public static DatabaseHelper acquire(final Context context, final SharedPreferences prefs) {
         synchronized (OWNER_LOCK) {
-            if (owner != null) {
-                Logging.info("closing previous DatabaseHelper before opening another");
-                owner.closeExclusive();
-                owner = null;
-            }
             final DatabaseHelper helper = new DatabaseHelper(context, prefs);
-            helper.start();
+            if (owner != null) {
+                Logging.info("shutting down previous DatabaseHelper before opening another");
+                owner.signalShutdown();
+                helper.predecessor = owner;
+            }
             owner = helper;
+            helper.start();
             return helper;
         }
     }
 
-    public boolean isFullyClosed() {
-        synchronized (closeLock) {
-            return fullyClosed;
-        }
+    /** True once shutdown has begun; this helper will not become usable again. */
+    public boolean isShutdown() {
+        return done.get();
     }
 
     private DatabaseHelper( final Context context, final SharedPreferences prefs ) {
@@ -532,6 +538,9 @@ public final class DatabaseHelper extends Thread {
 
             Logging.info( "setting db thread priority (-20 highest, 19 lowest) to: " + DB_PRIORITY );
             Process.setThreadPriority( DB_PRIORITY );
+            workerTid = Process.myTid();
+
+            closePredecessor();
 
             try {
                 // keep checking done, these counts take a while
@@ -549,7 +558,9 @@ public final class DatabaseHelper extends Thread {
 //        }
             }
             catch ( DBException ex ) {
-                deathDialog( "getting counts from DB", ex );
+                if ( ! done.get() ) {
+                    deathDialog( "getting counts from DB", ex );
+                }
             }
 
             final List<DBUpdate> drain = new ArrayList<>();
@@ -570,7 +581,10 @@ public final class DatabaseHelper extends Thread {
 
                     int countdown = 10;
                     int busyCountdown = BUSY_RETRIES;
-                    while ( countdown > 0 && ! done.get() ) {
+                    boolean attempted = false;
+                    // these are off the queue already, so try once even if shutdown has begun
+                    while ( countdown > 0 && ! ( attempted && done.get() ) ) {
+                        attempted = true;
                         try {
                             synchronized(TRANS_LOCK) {
                                 applyDrain(drain);
@@ -600,6 +614,10 @@ public final class DatabaseHelper extends Thread {
                             }
                             MainActivity.sleep(100L);
                         }
+                    }
+
+                    if ( countdown > 0 && done.get() ) {
+                        failWaiters(drain, new DBException("db closed", null));
                     }
 
                     final long delay = System.currentTimeMillis() - startTime;
@@ -637,6 +655,7 @@ public final class DatabaseHelper extends Thread {
             }
         }
 
+        workerTid = 0;
         Logging.info("db worker thread shutting down");
         failQueuedWaiters(new DBException("db worker shutting down", null));
     }
@@ -941,18 +960,57 @@ public final class DatabaseHelper extends Thread {
     }
 
     /**
-     * Stop the worker, wait until it has exited, then close the SQLite connection and drop the
-     * reference. Returns only once the file is released (or this is the worker thread itself).
-     * A second call waits for the first to finish, then returns; {@link #checkDB()} will not
-     * reopen afterwards.
+     * Begin shutdown and return immediately; a background thread waits for the worker to exit and
+     * closes the connection. That wait is unbounded (SQLite calls ignore interrupts, and closing
+     * mid-write is unsafe), so it must never happen on the UI thread.
+     * @param onClosed run on the background thread when the close has finished or failed
      */
-    public void close() {
-        synchronized (OWNER_LOCK) {
-            closeExclusive();
-            if (owner == this) {
-                owner = null;
+    public void closeAsync(final Runnable onClosed) {
+        signalShutdown();
+        new Thread(() -> {
+            try {
+                closeExclusive();
+                synchronized (OWNER_LOCK) {
+                    if (owner == this) {
+                        owner = null;
+                    }
+                }
+            } catch (final RuntimeException ex) {
+                Logging.error("db close failed: " + ex, ex);
+            } finally {
+                if (onClosed != null) {
+                    onClosed.run();
+                }
+            }
+        }, "dbcloser").start();
+    }
+
+    /** Ask the worker to exit as soon as it can. Does not block. */
+    private void signalShutdown() {
+        done.set(true);
+        shutdownSignal.cancel();
+        interrupt();
+        // something is now waiting on the worker, so stop throttling it
+        final int tid = workerTid;
+        if (tid != 0) {
+            try {
+                Process.setThreadPriority(tid, Process.THREAD_PRIORITY_DEFAULT);
+            } catch (final IllegalArgumentException | SecurityException ex) {
+                Logging.info("db worker priority not raised: " + ex);
             }
         }
+    }
+
+    private void closePredecessor() {
+        if (predecessor == null) {
+            return;
+        }
+        try {
+            predecessor.closeExclusive();
+        } catch (final RuntimeException ex) {
+            Logging.error("closing previous db helper failed: " + ex, ex);
+        }
+        predecessor = null;
     }
 
     private void closeExclusive() {
@@ -960,8 +1018,7 @@ public final class DatabaseHelper extends Thread {
             if (fullyClosed) {
                 return;
             }
-            done.set(true);
-            interrupt();
+            signalShutdown();
             if (Thread.currentThread() != this) {
                 waitForWorkerExit();
             }
@@ -979,9 +1036,9 @@ public final class DatabaseHelper extends Thread {
                     }
                     db = null;
                 }
+                fullyClosed = true;
             }
             failQueuedWaiters(new DBException("db closed", null));
-            fullyClosed = true;
         }
     }
 
@@ -1011,6 +1068,17 @@ public final class DatabaseHelper extends Thread {
 
     public synchronized void checkDB() throws DBException {
         if (done.get()) {
+            throw new DBException("db closed", null);
+        }
+        ensureOpen();
+    }
+
+    /**
+     * As {@link #checkDB()}, but allowed during shutdown, so a batch that has already started can
+     * commit instead of rolling back.
+     */
+    private synchronized void ensureOpen() throws DBException {
+        if (fullyClosed) {
             throw new DBException("db closed", null);
         }
         if ( db == null || ! db.isOpen() ) {
@@ -1228,7 +1296,7 @@ public final class DatabaseHelper extends Thread {
     }
 
     private void applyRoutePoint(final DBUpdate update) {
-        if (done.get() || insertRoute == null || update.location == null) {
+        if (insertRoute == null || update.location == null) {
             return;
         }
         final Location location = update.location;
@@ -1265,14 +1333,14 @@ public final class DatabaseHelper extends Thread {
     }
 
     private void applyClearDefaultRoute() throws DBException {
-        checkDB();
+        ensureOpen();
         if (null != db) {
             db.execSQL(CLEAR_DEFAULT_ROUTE);
         }
     }
 
     private void applyDeleteRoute(final long runId) throws DBException {
-        checkDB();
+        ensureOpen();
         if (null != db) {
             db.execSQL(DELETE_ROUTE_BY_ID, new Object[]{runId});
             Logging.info("Deleted route run_id=" + runId);
@@ -1280,7 +1348,7 @@ public final class DatabaseHelper extends Thread {
     }
 
     private void applyRecordUpload(final DBUpdate update) throws DBException {
-        checkDB();
+        ensureOpen();
         if (!tableExists(db, UPLOAD_TABLE)) {
             Logging.info("no upload table, not recording upload");
             return;
@@ -1411,7 +1479,7 @@ public final class DatabaseHelper extends Thread {
 
     @SuppressWarnings("deprecation")
     private void addObservation( final DBUpdate update, final int drainSize ) throws DBException {
-        checkDB();
+        ensureOpen();
         if (insertNetwork == null || insertLocationExternal == null
                 || updateNetwork == null || updateNetworkMetadata == null) {
 
@@ -1955,7 +2023,11 @@ public final class DatabaseHelper extends Thread {
 
     private long getCountFromDB( final String table ) throws DBException {
         checkDB();
-        return DatabaseUtils.longForQuery( db, "SELECT COUNT(*) FROM " + table, null );
+        try (Cursor cursor = db.rawQuery("SELECT COUNT(*) FROM " + table, null, shutdownSignal)) {
+            return cursor.moveToFirst() ? cursor.getLong(0) : 0L;
+        } catch (final OperationCanceledException ex) {
+            throw new DBException("db closed", ex);
+        }
     }
 
     /** table presence check (avoids COUNT(*) in {@link #open()}). */
@@ -2207,7 +2279,7 @@ public final class DatabaseHelper extends Thread {
     private int applyClearDatabase() {
         boolean ok = false;
         try {
-            checkDB();
+            ensureOpen();
             closeCompiledStatements();
             db.beginTransaction();
             Logging.info( "deleting location table" );

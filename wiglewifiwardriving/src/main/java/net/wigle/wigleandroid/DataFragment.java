@@ -10,10 +10,12 @@ import net.wigle.wigleandroid.background.ObservationImporter;
 import net.wigle.wigleandroid.background.ObservationUploader;
 import net.wigle.wigleandroid.background.KmlWriter;
 import net.wigle.wigleandroid.db.DBException;
+import net.wigle.wigleandroid.db.UploadGuard;
 import net.wigle.wigleandroid.db.DatabaseHelper;
 import net.wigle.wigleandroid.model.NetworkFilterType;
 import net.wigle.wigleandroid.ui.LayoutUtil;
 import net.wigle.wigleandroid.ui.NetworkTypeArrayAdapter;
+import net.wigle.wigleandroid.ui.SegmentedBarView;
 import net.wigle.wigleandroid.ui.WiFiSecurityTypeArrayAdapter;
 import net.wigle.wigleandroid.ui.WiGLEConfirmationDialog;
 import net.wigle.wigleandroid.ui.WiGLEToast;
@@ -21,6 +23,7 @@ import net.wigle.wigleandroid.util.FileUtility;
 import net.wigle.wigleandroid.util.Logging;
 import net.wigle.wigleandroid.util.PreferenceKeys;
 import net.wigle.wigleandroid.util.SearchUtil;
+import net.wigle.wigleandroid.util.StorageUsage;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
@@ -29,13 +32,18 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
+import android.content.res.TypedArray;
 import android.media.AudioManager;
 import android.os.Build;
 import android.os.Bundle;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
 import android.text.format.Formatter;
+import android.text.style.ForegroundColorSpan;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -45,11 +53,11 @@ import androidx.fragment.app.FragmentActivity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
 import android.widget.AdapterView;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
-import android.widget.ProgressBar;
 import android.widget.Spinner;
 import android.widget.TextView;
 
@@ -96,7 +104,22 @@ public final class DataFragment extends Fragment implements DialogListener {
             if (WigleService.UPLOAD_COMPLETE_INTENT.equals(action)) {
                 Logging.info("received upload complete");
                 scheduleRefreshMarkerInfoOnUiThread();
+                final View view = getView();
+                if (view != null) {
+                    setupStorageUsage(view);
+                }
             }
+        }
+    };
+
+    /**
+     * ALIBI: exports, backups, and clears all end by closing a dialog or share sheet, so regaining focus
+     * is when what's stored may have changed
+     */
+    private final ViewTreeObserver.OnWindowFocusChangeListener focusListener = hasFocus -> {
+        final View view = getView();
+        if (hasFocus && view != null) {
+            setupStorageUsage(view);
         }
     };
 
@@ -132,6 +155,9 @@ public final class DataFragment extends Fragment implements DialogListener {
     @Override
     public void onViewCreated(@NonNull View view, Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
+        final Button clearDbButton = view.findViewById(R.id.clear_db);
+        UploadGuard.changes().observe(getViewLifecycleOwner(),
+                changed -> clearDbButton.setEnabled(!UploadGuard.isUploadInFlight()));
         ViewCompat.setOnApplyWindowInsetsListener(view, (v, insets) -> {
             final Insets navBars = insets.getInsets(WindowInsetsCompat.Type.navigationBars());
             //ALIBI: in landscape the nav bar (and any cutout) sits at a side edge; keep content out from under it
@@ -154,31 +180,130 @@ public final class DataFragment extends Fragment implements DialogListener {
     }
 
     /**
-     * show how full the volume holding the database is
+     * show how full the volume holding the database is, how much of that's ours, and what ours consists of
      * @param view the data tab root view
      */
     private void setupStorageUsage(final View view) {
+        final File dataDir = view.getContext().getApplicationContext().getDataDir();
+        // ALIBI: there may be a lot of files to size up
+        new Thread(() -> {
+            final StorageUsage usage = StorageUsage.measure(dataDir);
+            final File volume = FileUtility.getPrimaryStorageVolume();
+            final long total = FileUtility.getTotalBytes(volume);
+            final long free = FileUtility.getFreeBytes(volume);
+            view.post(() -> {
+                if (isAdded() && getView() == view) {
+                    showVolumeUsage(view, usage, total, free);
+                    showFileTypeUsage(view, usage);
+                }
+            });
+        }, "storage-usage").start();
+    }
+
+    private void showVolumeUsage(final View view, final StorageUsage usage, final long total, final long free) {
         final TextView usageText = view.findViewById(R.id.storage_usage_text);
-        final ProgressBar usageBar = view.findViewById(R.id.storage_usage_bar);
-        if (null == usageText || null == usageBar) {
+        final SegmentedBarView usageBar = view.findViewById(R.id.storage_usage_bar);
+        final TextView legend = view.findViewById(R.id.storage_usage_legend);
+        // ALIBI: StatFs failed; don't draw a made-up number
+        final boolean known = total > 0 && free != Long.MAX_VALUE;
+        usageText.setVisibility(known ? VISIBLE : GONE);
+        usageBar.setVisibility(known ? VISIBLE : GONE);
+        legend.setVisibility(known ? VISIBLE : GONE);
+        if (!known) {
             return;
         }
-        final File volume = FileUtility.getPrimaryStorageVolume();
-        final long total = FileUtility.getTotalBytes(volume);
-        final long free = FileUtility.getFreeBytes(volume);
-        if (total <= 0 || free == Long.MAX_VALUE) {
-            // ALIBI: StatFs failed; don't draw a made-up number
-            usageText.setVisibility(GONE);
-            usageBar.setVisibility(GONE);
-            return;
-        }
-        final int percentUsed = (int) Math.max(0, Math.min(100,
-                Math.round(100.0 * (total - free) / total)));
-        usageBar.setProgress(percentUsed);
+        final Context context = view.getContext();
+        final long used = Math.max(0L, total - free);
+        final long ours = Math.min(used, usage.getTotal());
+        final int percentUsed = (int) Math.min(100, Math.round(100.0 * used / total));
         usageText.setText(getString(R.string.storage_usage, percentUsed,
-                Formatter.formatShortFileSize(view.getContext(), free)));
-        usageText.setVisibility(VISIBLE);
-        usageBar.setVisibility(VISIBLE);
+                Formatter.formatShortFileSize(context, free)));
+
+        final int[] colors = {themeColor(context, androidx.appcompat.R.attr.colorControlActivated),
+                // distinct from the free space: the bar's track is a faint version of this
+                themeColor(context, androidx.appcompat.R.attr.colorControlNormal)};
+        usageBar.setSegments(new long[]{ours, used - ours}, colors, total);
+        final SpannableStringBuilder text = new SpannableStringBuilder();
+        appendLegend(context, text, colors[0], R.string.storage_wigle, ours, total);
+        appendLegend(context, text, colors[1], R.string.storage_not_wigle, used - ours, total);
+        legend.setText(text);
+    }
+
+    private void showFileTypeUsage(final View view, final StorageUsage usage) {
+        final Context context = view.getContext();
+        final StorageUsage.Category[] categories = StorageUsage.Category.values();
+        final long[] sizes = new long[categories.length];
+        final int[] colors = new int[categories.length];
+        final SpannableStringBuilder text = new SpannableStringBuilder();
+        for (int i = 0; i < categories.length; i++) {
+            sizes[i] = usage.getSize(categories[i]);
+            final int label;
+            final int color;
+            switch (categories[i]) {
+                case DATABASE:
+                    label = R.string.storage_database;
+                    color = R.color.signal_one;
+                    break;
+                case BACKUPS:
+                    label = R.string.storage_backups;
+                    color = R.color.signal_four;
+                    break;
+                case UPLOADS:
+                    label = R.string.storage_uploads;
+                    color = R.color.signal_five;
+                    break;
+                case IMPORTS:
+                    label = R.string.storage_imports;
+                    color = R.color.signal_six;
+                    break;
+                case CACHE:
+                    label = R.string.storage_cache;
+                    color = R.color.signal_seven;
+                    break;
+                default:
+                    label = R.string.storage_other;
+                    color = R.color.storage_other;
+                    break;
+            }
+            colors[i] = ContextCompat.getColor(context, color);
+            if (sizes[i] > 0) {
+                appendLegend(context, text, colors[i], label, sizes[i], usage.getTotal());
+            }
+        }
+        final SegmentedBarView bar = view.findViewById(R.id.storage_types_bar);
+        final TextView legend = view.findViewById(R.id.storage_types_legend);
+        bar.setSegments(sizes, colors, usage.getTotal());
+        legend.setText(text);
+        final int visibility = usage.getTotal() > 0 ? VISIBLE : GONE;
+        bar.setVisibility(visibility);
+        legend.setVisibility(visibility);
+    }
+
+    private static void appendLegend(final Context context, final SpannableStringBuilder text, final int color,
+                                     final int label, final long size, final long total) {
+        if (text.length() > 0) {
+            text.append("   ");
+        }
+        final double portion = (double) size / total;
+        final NumberFormat percentFormat = NumberFormat.getPercentInstance(
+                context.getResources().getConfiguration().getLocales().get(0));
+        final String percent = size > 0 && portion < 0.005
+                ? "<" + percentFormat.format(0.01) : percentFormat.format(portion);
+        final int start = text.length();
+        text.append("\u25A0");
+        text.setSpan(new ForegroundColorSpan(color), start, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        // ALIBI: non-breaking, so each entry wraps as a unit
+        text.append(("\u00A0" + context.getString(label) + " " + percent + " ("
+                + Formatter.formatShortFileSize(context, size) + ")").replace(' ', '\u00A0'));
+    }
+
+    private static int themeColor(final Context context, final int attribute) {
+        final TypedArray themed = context.obtainStyledAttributes(new int[]{attribute});
+        try {
+            return themed.getColor(0, ContextCompat.getColor(context, R.color.gps_sat));
+        } finally {
+            themed.recycle();
+        }
     }
 
     private void setupDbInfo(final View view) {
@@ -769,7 +894,16 @@ public final class DataFragment extends Fragment implements DialogListener {
             }
             case DELETE_DIALOG: {
                 //blow away the DB
-                ListFragment.lameStatic.dbHelper.clearDatabase();
+                if (ListFragment.lameStatic.dbHelper.clearDatabase() == 0) {
+                    // refused or failed: the observations are still there, so leave the markers alone
+                    final FragmentActivity fa = getActivity();
+                    if (null != fa) {
+                        WiGLEToast.showOverFragment(fa, R.string.error_general,
+                                fa.getString(UploadGuard.isUploadInFlight()
+                                        ? R.string.clear_db_uploading : R.string.error_general));
+                    }
+                    break;
+                }
                 //update markers
                 if (null != editor) {
                     editor.putLong(PreferenceKeys.PREF_DB_MARKER, 0L);
@@ -821,6 +955,10 @@ public final class DataFragment extends Fragment implements DialogListener {
         Logging.info( "resume data." );
         super.onResume();
         registerUploadCompleteReceiverIfNeeded();
+        final View root = getView();
+        if (root != null) {
+            root.getViewTreeObserver().addOnWindowFocusChangeListener(focusListener);
+        }
         try {
             final FragmentActivity fa = getActivity();
             if (null != fa) {
@@ -835,6 +973,10 @@ public final class DataFragment extends Fragment implements DialogListener {
 
     @Override
     public void onPause() {
+        final View root = getView();
+        if (root != null) {
+            root.getViewTreeObserver().removeOnWindowFocusChangeListener(focusListener);
+        }
         unregisterUploadCompleteReceiverIfNeeded();
         super.onPause();
     }

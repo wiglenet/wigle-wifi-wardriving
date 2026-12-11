@@ -654,7 +654,8 @@ public class WiGLEApiManager {
                                 UploadReseponse r =  new Gson().fromJson(responseBodyString,
                                         UploadReseponse.class);
                                 completedListener.onTaskSucceeded(r);
-                            } catch (JsonSyntaxException e) {
+                            } catch (JsonSyntaxException | IOException e) {
+                                //ALIBI: an IOException escaping here would leave the listener uncalled
                                 //ALIBI: sometimes java.net.SocketTimeoutException manifests as a JSE here?
                                 //TODO: deserialize failed response to get error and send to onTaskFailed?
                                 completedListener.onTaskFailed(LOCAL_FAILURE_CODE, null);

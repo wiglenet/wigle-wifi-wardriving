@@ -349,6 +349,7 @@
     <string name="hide_oui">Hide OUI</string>
     <string name="block_mac">Block</string>
     <string name="clear_db_button">Clear DB</string>
+    <string name="clear_db_uploading">De database kan niet worden gewist terwijl een upload of import bezig is.</string>
     <string name="clear_db_text">Delete all local observations</string>
     <string name="delete_db_confirm">Are you sure you want to clear your local data? You can re-download network data from WiGLE, but position and observation information will be lost.</string>
     <string name="no_wigle_conn">Kan geen verbinding maken met WiGLE. Controleer uw verbinding en probeer het opnieuw.</string>
@@ -489,6 +490,14 @@
     <string name="phone_permission_detail">WiGLE kan app-audio dempen wanneer u een inkomend gesprek op uw apparaat aanneemt. Deze machtiging laat de app weten dat er geen geluiden meer mogen spelen, zodat u kunt praten.</string>
     <string name="database_stats">Lokale (op het apparaat) database:</string>
     <string name="storage_usage">Opslag: %1$d%% gebruikt (%2$s vrij)</string>
+    <string name="storage_wigle">WiGLE</string>
+    <string name="storage_not_wigle">Andere apps en systeem</string>
+    <string name="storage_database">Database</string>
+    <string name="storage_backups">Back-ups</string>
+    <string name="storage_uploads">Uploads en exports</string>
+    <string name="storage_imports">Imports</string>
+    <string name="storage_cache">Cache</string>
+    <string name="storage_other">Overig</string>
     <string name="export">Gegevens exporteren</string>
     <string name="backup_restore">Back-up en herstel</string>
     <string name="flag_whole_database">Gehele database markeren voor upload</string>

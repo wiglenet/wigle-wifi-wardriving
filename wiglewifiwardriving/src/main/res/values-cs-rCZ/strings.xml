@@ -349,6 +349,7 @@
     <string name="hide_oui">Skrýt OUI</string>
     <string name="block_mac">Blokovat MAC</string>
     <string name="clear_db_button">Smazat DB</string>
+    <string name="clear_db_uploading">Databázi nelze vymazat, dokud probíhá upload nebo import.</string>
     <string name="clear_db_text">Smazat všechny lokální záznamy</string>
     <string name="delete_db_confirm">Jste si jisti, že chete smazat vaše lokální data? Můžete si je potom stáhnout z WiGLE, ale informace o poloze a objevení budou ztraceny.</string>
     <string name="no_wigle_conn">Nelze se připojit k WiGLE. Zkontrolujte připojení a zkuste to znovu.</string>
@@ -489,6 +490,14 @@
     <string name="phone_permission_detail">WiGLE může ztlumit zvuk aplikace, když na zařízení přijmete příchozí hovor. Toto oprávnění aplikaci sdělí, že má přestat přehrávat zvuky, abyste mohli mluvit.</string>
     <string name="database_stats">Místní databáze (v zařízení):</string>
     <string name="storage_usage">Úložiště: využito %1$d%% (volno %2$s)</string>
+    <string name="storage_wigle">WiGLE</string>
+    <string name="storage_not_wigle">Ostatní aplikace a systém</string>
+    <string name="storage_database">Databáze</string>
+    <string name="storage_backups">Zálohy</string>
+    <string name="storage_uploads">Uploady a exporty</string>
+    <string name="storage_imports">Importy</string>
+    <string name="storage_cache">Mezipaměť</string>
+    <string name="storage_other">Ostatní</string>
     <string name="export">Export dat</string>
     <string name="backup_restore">Zálohování a obnovení</string>
     <string name="flag_whole_database">Označit celou databázi k nahrání</string>

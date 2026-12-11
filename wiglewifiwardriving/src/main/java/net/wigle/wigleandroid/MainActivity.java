@@ -516,6 +516,9 @@ public final class MainActivity extends AppCompatActivity implements TextToSpeec
         // rksh 20160202 - api/authuser secure preferences storage
         checkInitKeystore(prefs);
 
+        final Context appContext = getApplicationContext();
+        new Thread(() -> FileUtility.deleteStrayCsvs(appContext), "stray-csv-cleanup").start();
+
         UploadMigration.startIfNeeded(this, prefs, state.dbHelper, state.apiManager);
 
         // show the list by default

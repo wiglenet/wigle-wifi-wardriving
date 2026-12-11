@@ -19,6 +19,7 @@ import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
@@ -212,6 +213,8 @@ public final class DatabaseHelper extends Thread {
     private SQLiteDatabase db;
 
     private static final int MAX_QUEUE = 512;
+    private static final int MAX_EXTERNAL_QUEUE = MAX_QUEUE / 2; // under isFastMode's threshold
+    private static final long EXTERNAL_QUEUE_WAIT_MS = 5L;
     private static final int MAX_DRAIN = 512; // seems to work fine slurping the whole darn thing
     private static final String ERROR = "error";
     private static final String EXCEPTION = "exception";
@@ -300,6 +303,8 @@ public final class DatabaseHelper extends Thread {
             CLEAR_DEFAULT_ROUTE,
             DELETE_ROUTE,
             RECORD_UPLOAD,
+            BEGIN_IMPORT,
+            FINISH_IMPORT,
             CLEAR_DATABASE
         }
 
@@ -390,6 +395,13 @@ public final class DatabaseHelper extends Thread {
         static DBUpdate recordUpload(final List<ContentValues> uploads, final CountDownLatch completion,
                                      final AtomicReference<Exception> error) {
             return new DBUpdate(Op.RECORD_UPLOAD, null, 0, 0, 0, 0L, completion, null, error, uploads);
+        }
+
+        static DBUpdate importState(final Op op, final String transId, final CountDownLatch completion,
+                                    final AtomicReference<Exception> error) {
+            final ContentValues values = new ContentValues();
+            values.put("wigle_trans_id", transId);
+            return new DBUpdate(op, null, 0, 0, 0, 0L, completion, null, error, Collections.singletonList(values));
         }
 
         static DBUpdate clearDatabase(final CountDownLatch completion, final AtomicInteger result,
@@ -1098,6 +1110,10 @@ public final class DatabaseHelper extends Thread {
         if (done.get()) {
             throw new InterruptedException("db closed");
         }
+        // ALIBI: leave room in the queue, or live scans end up in fast mode (or dropped) during an import
+        while (queue.size() >= MAX_EXTERNAL_QUEUE && !done.get()) {
+            Thread.sleep(EXTERNAL_QUEUE_WAIT_MS);
+        }
         final DBUpdate update = new DBUpdate( network, network.getLevel(), location, newForRun, false, false, 1 );
         queue.put(update);
     }
@@ -1127,6 +1143,25 @@ public final class DatabaseHelper extends Thread {
     }
 
     /**
+     * Queue a note that an upload's observations are about to be imported. Call before queueing them.
+     */
+    public void recordImportStarted(final String transId) throws InterruptedException {
+        if (done.get()) {
+            throw new InterruptedException("db closed");
+        }
+        queue.put(DBUpdate.importState(DBUpdate.Op.BEGIN_IMPORT, transId, null, null));
+    }
+
+    /**
+     * Note that all of an upload's observations have been queued, waiting until they and the note are
+     * written. Blocking: not for the main thread.
+     */
+    public void recordImportFinished(final String transId) throws DBException {
+        enqueueAndWait(DBUpdate.importState(DBUpdate.Op.FINISH_IMPORT, transId,
+                new CountDownLatch(1), new AtomicReference<>()));
+    }
+
+    /**
      * Record uploads known from the server and local files, waiting for the write. Blocking: not for the
      * main thread. Uploads that already have rows are left as they are.
      * @param localOriginByTransId transids, and whether each was uploaded from this device
@@ -1143,17 +1178,30 @@ public final class DatabaseHelper extends Thread {
         }
         enqueueAndWait(DBUpdate.recordUpload(uploads, new CountDownLatch(1), new AtomicReference<>()));
         // ALIBI: insert failures don't fail the batch, so check what's really there
-        return getLocalOriginByTransId(localOriginByTransId.keySet()).keySet();
+        return getUploadRecords(localOriginByTransId.keySet()).keySet();
+    }
+
+    /** what we know about an upload */
+    public static final class UploadRecord {
+        /** whether it was uploaded from this device */
+        public final boolean localOrigin;
+        /** one of the IMPORT_STATE constants */
+        public final int importState;
+
+        private UploadRecord(final boolean localOrigin, final int importState) {
+            this.localOrigin = localOrigin;
+            this.importState = importState;
+        }
     }
 
     /**
      * Look up tracked uploads
      * @param transIds the transids to look for
-     * @return those with rows, and whether each was uploaded from this device
+     * @return the records of those that have them, by transid
      */
-    public Map<String, Boolean> getLocalOriginByTransId(final Collection<String> transIds) throws DBException {
+    public Map<String, UploadRecord> getUploadRecords(final Collection<String> transIds) throws DBException {
         checkDB();
-        final Map<String, Boolean> result = new HashMap<>();
+        final Map<String, UploadRecord> result = new HashMap<>();
         if (!tableExists(db, UPLOAD_TABLE)) {
             return result;
         }
@@ -1161,14 +1209,38 @@ public final class DatabaseHelper extends Thread {
             if (transId == null) {
                 continue;
             }
-            try (Cursor cursor = trackedQuery("SELECT local_origin FROM " + UPLOAD_TABLE
+            try (Cursor cursor = trackedQuery("SELECT local_origin, import_state FROM " + UPLOAD_TABLE
                     + " WHERE wigle_trans_id = ?", new String[]{transId})) {
                 if (cursor.moveToFirst()) {
-                    result.put(transId, cursor.getInt(0) != 0);
+                    result.put(transId, new UploadRecord(cursor.getInt(0) != 0, cursor.getInt(1)));
                 }
             }
         }
         return result;
+    }
+
+    /**
+     * Identify imported observations already stored, so a retried import can skip them. Scans the whole
+     * location table, since older databases have no useful index: call once per import, not per row.
+     * @return keys as made by {@link #observationKey}
+     */
+    public Set<String> getExternalObservationKeys(final long fromTime, final long toTime) throws DBException {
+        checkDB();
+        final Set<String> result = new HashSet<>();
+        try (Cursor cursor = trackedQuery("SELECT bssid,level,lat,lon,time FROM " + LOCATION_TABLE
+                + " WHERE external = 1 AND time BETWEEN ? AND ?",
+                new String[]{Long.toString(fromTime), Long.toString(toTime)})) {
+            while (cursor.moveToNext()) {
+                result.add(observationKey(cursor.getString(0), cursor.getInt(1), cursor.getDouble(2),
+                        cursor.getDouble(3), cursor.getLong(4)));
+            }
+        }
+        return result;
+    }
+
+    public static String observationKey(final String bssid, final int level, final double lat,
+                                        final double lon, final long time) {
+        return bssid + '|' + level + '|' + lat + '|' + lon + '|' + time;
     }
 
     public boolean addObservation( final Network network, final Location location, final boolean newForRun ) {
@@ -1289,6 +1361,10 @@ public final class DatabaseHelper extends Thread {
             case RECORD_UPLOAD:
                 applyRecordUpload(update);
                 break;
+            case BEGIN_IMPORT:
+            case FINISH_IMPORT:
+                applyImportState(update);
+                break;
             case CLEAR_DATABASE:
                 // deferred until after the observation transaction commits
                 break;
@@ -1367,6 +1443,38 @@ public final class DatabaseHelper extends Thread {
                 // ALIBI: upload bookkeeping shouldn't roll back observations in the same batch
                 Logging.error("failed to record upload: " + values + " ex: " + ex, ex);
             }
+        }
+    }
+
+    private void applyImportState(final DBUpdate update) throws DBException {
+        ensureOpen();
+        if (!tableExists(db, UPLOAD_TABLE)) {
+            Logging.info("no upload table, not recording import");
+            return;
+        }
+        final ContentValues values = new ContentValues(update.uploads.get(0));
+        final String transId = values.getAsString("wigle_trans_id");
+        try {
+            if (update.op == DBUpdate.Op.BEGIN_IMPORT) {
+                values.put("local_origin", 0);
+                values.put("import_state", IMPORT_STATE_IN_PROGRESS);
+                // an existing row keeps its origin and markers
+                if (db.insertWithOnConflict(UPLOAD_TABLE, null, values, SQLiteDatabase.CONFLICT_IGNORE) == -1L) {
+                    db.execSQL("UPDATE " + UPLOAD_TABLE + " SET import_state = " + IMPORT_STATE_IN_PROGRESS
+                            + " WHERE wigle_trans_id = ?", new Object[]{transId});
+                }
+            } else {
+                // ALIBI: if the database was cleared mid-import, the state's been reset and should stay that way
+                db.execSQL("UPDATE " + UPLOAD_TABLE + " SET import_state = " + IMPORT_STATE_PRESENT
+                        + " WHERE wigle_trans_id = ? AND import_state = " + IMPORT_STATE_IN_PROGRESS,
+                        new Object[]{transId});
+            }
+        } catch (final SQLiteDatabaseLockedException ex) {
+            // let the worker retry the batch
+            throw ex;
+        } catch (final SQLException ex) {
+            // ALIBI: upload bookkeeping shouldn't roll back observations in the same batch
+            Logging.error("failed to record import of " + transId + ": " + ex, ex);
         }
     }
 
@@ -1627,7 +1735,9 @@ public final class DatabaseHelper extends Thread {
         //    + " changeWorthy: " + changeWorthy + " mediumChange: " + mediumChange + " smallLocDelay: " + smallLocDelay
         //    + " smallChange: " + smallChange + " latDiff: " + latDiff + " lonDiff: " + lonDiff);
 
-        if ( !blank && (isNew || bigChange || (! fastMode && changeWorthy )) ) {
+        // ALIBI: the change checks thin out live scans; imported observations were thinned when first recorded
+        final boolean external = update.external != 0;
+        if ( !blank && (external || isNew || bigChange || (! fastMode && changeWorthy )) ) {
             // MainActivity.info("inserting loc: " + network.getSsid() );
             long start;
             insertLocationExternal.bindString(1, bssid);
@@ -1658,9 +1768,17 @@ public final class DatabaseHelper extends Thread {
             cached.bestlat = location.getLatitude();
             cached.bestlon = location.getLongitude();
             cached.mfgrid = network.getBleMfgrIdAsInt();
-            previousWrittenLocationsCache.put( bssid, cached );
+            if ( external ) {
+                // what's imported may be older than what we have: read it from the db next time
+                previousWrittenLocationsCache.remove( bssid );
+            } else {
+                previousWrittenLocationsCache.put( bssid, cached );
+            }
 
-            if ( ! isNew ) {
+            if ( external && ! isNew ) {
+                updateNetworkFromExternal( update, lasttime, bestlevel, likelyJunk );
+            }
+            else if ( ! isNew ) {
                 // update the network with the lasttime,lastlat,lastlon
                 updateNetwork.bindLong( 1, location.getTime() );
                 updateNetwork.bindDouble( 2, location.getLatitude() );
@@ -1723,6 +1841,35 @@ public final class DatabaseHelper extends Thread {
         // }
     }
 
+
+    /**
+     * Update a network we already have from an imported observation, which may be older than what we
+     * know, and lacks some fields (RCOIs, manufacturer, services) - so doesn't replace those.
+     */
+    private void updateNetworkFromExternal( final DBUpdate update, final long lasttime, final int bestlevel,
+                                            final boolean likelyJunk ) {
+        if ( likelyJunk ) {
+            return;
+        }
+        final Network network = update.network;
+        final Location location = update.location;
+        final String bssid = network.getBssid();
+        if ( location.getTime() > lasttime ) {
+            db.execSQL( "UPDATE " + NETWORK_TABLE + " SET lasttime = ?, lastlat = ?, lastlon = ?,"
+                    + " ssid = CASE WHEN ? = '' THEN ssid ELSE ? END,"
+                    + " capabilities = CASE WHEN ? = '' THEN capabilities ELSE ? END,"
+                    + " frequency = CASE WHEN frequency = 0 THEN ? ELSE frequency END"
+                    + " WHERE bssid = ?",
+                    new Object[]{ location.getTime(), location.getLatitude(), location.getLongitude(),
+                            network.getSsid(), network.getSsid(),
+                            network.getCapabilities(), network.getCapabilities(),
+                            network.getFrequency(), bssid } );
+        }
+        if ( bestlevel == 0 || update.level > bestlevel ) {
+            db.execSQL( "UPDATE " + NETWORK_TABLE + " SET bestlevel = ?, bestlat = ?, bestlon = ? WHERE bssid = ?",
+                    new Object[]{ update.level, location.getLatitude(), location.getLongitude(), bssid } );
+        }
+    }
 
   /*
    * GPS location interpolation strategy:

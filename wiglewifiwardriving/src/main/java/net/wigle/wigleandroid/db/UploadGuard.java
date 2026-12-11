@@ -8,7 +8,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Keeps uploads and database clears from overlapping: an upload's markers are only meaningful for the
- * location table they were read from.
+ * location table they were read from. Imports hold it too, so a clear can't leave half of one behind.
  * NB: static, since an upload can outlive the activity and {@link DatabaseHelper} it started with.
  * MainActivity's "transferring" flag won't do: it's reset before the server responds.
  */
@@ -37,7 +37,7 @@ public final class UploadGuard {
         }
     }
 
-    /** start an upload, waiting out any clear that's already running */
+    /** start an upload (or import), waiting out any clear that's already running */
     public static Hold beginUpload() throws InterruptedException {
         PERMITS.acquire();
         CHANGES.postValue(true);

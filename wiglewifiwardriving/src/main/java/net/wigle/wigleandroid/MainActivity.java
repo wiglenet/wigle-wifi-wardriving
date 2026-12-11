@@ -235,6 +235,10 @@ public final class MainActivity extends AppCompatActivity implements TextToSpeec
 
     public static final long DEFAULT_BATTERY_KILL_PERCENT = 2L;
     private static final long FINISH_TIME_MILLIS = 10L;
+    private static final long SERVICE_STOP_MAX_MILLIS = 30000L; // how long to wait for the db to close
+    // which MainActivity is newest, so an old one's delayed shutdown doesn't stop a new one's service. UI thread only
+    private static int latestSessionId = 0;
+    private int sessionId;
     private static final long DESTROY_FINISH_MILLIS = 3000L; // if someone force kills, how long until service finishes
 
     // Timeout used for the scan-cycle PARTIAL_WAKE_LOCK. Refreshed from WifiReceiver.onReceive() so
@@ -270,7 +274,11 @@ public final class MainActivity extends AppCompatActivity implements TextToSpeec
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-
+        //ALIBI: IllegalArgumentException prevention on WindowManagerGlobal.findViewLocked
+        if (isFinishing()) {
+            return;
+        }
+        sessionId = ++latestSessionId;
         if (Build.VERSION.SDK_INT >= 33) {
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
                     OnBackInvokedDispatcher.PRIORITY_DEFAULT,
@@ -1057,7 +1065,7 @@ public final class MainActivity extends AppCompatActivity implements TextToSpeec
 
     private void setupDatabase(final SharedPreferences prefs) {
         // could be set by nonconfig retain
-        if (state.dbHelper == null || state.dbHelper.isFullyClosed()) {
+        if (state.dbHelper == null || state.dbHelper.isShutdown()) {
             state.dbHelper = DatabaseHelper.acquire(getApplicationContext(), prefs);
             ListFragment.lameStatic.dbHelper = state.dbHelper;
         }
@@ -2828,6 +2836,22 @@ public final class MainActivity extends AppCompatActivity implements TextToSpeec
         }, finishTimeMillis);
     }
 
+    /** stop and unbind the service, so when we die it's both stopped and unbound and will die */
+    private void stopWigleService() {
+        // have to use the app context to bind to the service, cuz we're in tabs
+        final Context c = getApplicationContext();
+        if (sessionId == latestSessionId) {
+            c.stopService(new Intent(c, WigleService.class));
+        } else {
+            Logging.info("MAIN: relaunched, leaving the service running");
+        }
+        try {
+            c.unbindService(state.serviceConnection);
+        } catch (final IllegalArgumentException ex) {
+            Logging.info("serviceConnection not registered: " + ex, ex);
+        }
+    }
+
     /**
      * Never call this directly! call finishSoon to give the service time to show a notification if needed
      */
@@ -2860,7 +2884,19 @@ public final class MainActivity extends AppCompatActivity implements TextToSpeec
 
             // close the db. not in destroy, because it'll still write after that.
             if (state.dbHelper != null) {
-                state.dbHelper.close();
+                // keep the service up until the close finishes, so we're less likely to be killed mid-write
+                final Handler mainHandler = new Handler(Looper.getMainLooper());
+                final AtomicBoolean serviceStopped = new AtomicBoolean(false);
+                final Runnable stopOnce = () -> {
+                    if (serviceStopped.compareAndSet(false, true)) {
+                        stopWigleService();
+                    }
+                };
+                state.dbHelper.closeAsync(() -> mainHandler.post(stopOnce));
+                // don't let a stuck close leave the service running indefinitely
+                mainHandler.postDelayed(stopOnce, SERVICE_STOP_MAX_MILLIS);
+            } else {
+                stopWigleService();
             }
             if (state.mxcDbHelper != null) state.mxcDbHelper.close();
 
@@ -2881,19 +2917,6 @@ public final class MainActivity extends AppCompatActivity implements TextToSpeec
                 } catch (final NullPointerException npe) {
                     Logging.error("NPE turning off GPS: ", npe);
                 }
-            }
-
-            // stop the service, so when we die it's both stopped and unbound and will die
-            final Intent serviceIntent = new Intent(this, WigleService.class);
-            stopService(serviceIntent);
-            try {
-                // have to use the app context to bind to the service, cuz we're in tabs
-                final Context c = getApplicationContext();
-                if (null != c) {
-                    c.unbindService(state.serviceConnection);
-                }
-            } catch (final IllegalArgumentException ex) {
-                Logging.info("serviceConnection not registered: " + ex, ex);
             }
 
             // release the lock before turning wifi off

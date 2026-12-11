@@ -61,6 +61,7 @@
                 android:paddingTop="2dp"
                 android:paddingBottom="3dp"
                 android:adjustViewBounds="true"
+                tools:src="@drawable/ic_ulstatus_uled"
             />
         </LinearLayout>
     </LinearLayout>

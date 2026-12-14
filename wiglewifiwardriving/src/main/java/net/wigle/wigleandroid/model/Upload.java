@@ -50,6 +50,8 @@ public final class Upload {
     private Boolean downloadedToLocal;
     private final Status status;
     private final long wait;
+    // whether the CSV itself is still on this device: tracked uploads outlive their files
+    private transient boolean csvOnDevice;
 
     public Upload(final String transid,
                   final long totalWifiGps, final long totalBtGps, final long totalCellGps,
@@ -142,6 +144,14 @@ public final class Upload {
 
     public void setDownloadedToLocal(Boolean downloadedToLocal) {
         this.downloadedToLocal = downloadedToLocal;
+    }
+
+    public boolean isCsvOnDevice() {
+        return csvOnDevice;
+    }
+
+    public void setCsvOnDevice(final boolean csvOnDevice) {
+        this.csvOnDevice = csvOnDevice;
     }
 
     public Status getStatus() {

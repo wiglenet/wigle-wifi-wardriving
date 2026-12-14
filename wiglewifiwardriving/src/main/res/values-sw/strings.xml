@@ -348,6 +348,7 @@
     <string name="hide_oui">Ficha OUI</string>
     <string name="block_mac">Zuia</string>
     <string name="clear_db_button">Ondoa DB</string>
+    <string name="clear_db_uploading">Hifadhidata haiwezi kufutwa wakati upakiaji au uletaji unaendelea.</string>
     <string name="clear_db_text">Futa uchunguzi wote wa ndani</string>
     <string name="delete_db_confirm">Je, una uhakika unataka kufuta data yako ya ndani? Unaweza kupakua tena data ya mtandao kutoka kwa WiGLE, lakini habari za viwango na uchunguzi zitapotea.</string>
     <string name="no_wigle_conn">Imeshindwa kuunganisha kwenye WiGLE. Tafadhali angalia muunganisho wako na ujaribu tena.</string>
@@ -488,6 +489,14 @@
     <string name="phone_permission_detail">WiGLE inaweza kuzima sauti ya programu unapokubali simu inayoingia kwenye kifaa chako. Ruhusa hii inaambia programu inahitaji kuacha sauti ili uweze kuongea.</string>
     <string name="database_stats">Hifadhidata ya ndani (kwenye kifaa):</string>
     <string name="storage_usage">Hifadhi: %1$d%% imetumika (%2$s wazi)</string>
+    <string name="storage_wigle">WiGLE</string>
+    <string name="storage_not_wigle">Programu nyingine na mfumo</string>
+    <string name="storage_database">Hifadhidata</string>
+    <string name="storage_backups">Chelezo</string>
+    <string name="storage_uploads">Upakiaji na uhamishaji</string>
+    <string name="storage_imports">Uletaji</string>
+    <string name="storage_cache">Akiba ya muda</string>
+    <string name="storage_other">Nyingine</string>
     <string name="export">Hamisha data</string>
     <string name="backup_restore">Hifadhi rudufu na kurejesha</string>
     <string name="flag_whole_database">Weka hifadhidata nzima kwa upakiaji</string>

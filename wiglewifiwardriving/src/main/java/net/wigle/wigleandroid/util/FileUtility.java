@@ -294,6 +294,34 @@ public class FileUtility {
         }
     }
 
+    /**
+     * Delete uncompressed CSVs left by interrupted imports in earlier versions, which wrote them as an
+     * intermediate step. Nothing writes them now; uploads and exports are all compressed.
+     * @param context the context of the application
+     */
+    public static void deleteStrayCsvs(final Context context) {
+        final int deleted = deleteStrayCsvs(context.getFilesDir());
+        if (deleted > 0) {
+            Logging.info("deleted stray csvs: " + deleted);
+        }
+    }
+
+    /**
+     * @return the number deleted
+     */
+    static int deleteStrayCsvs(final File directory) {
+        int deleted = 0;
+        final File[] strays = directory.listFiles(file -> file.isFile() && file.getName().endsWith(CSV_EXT));
+        if (strays != null) {
+            for (final File stray : strays) {
+                if (stray.delete()) {
+                    deleted++;
+                }
+            }
+        }
+        return deleted;
+    }
+
     public static List<File> getCsvUploadsAndDownloads(final Context context) throws IOException {
         List<File> rawFiles = new ArrayList<>();
 

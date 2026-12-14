@@ -349,6 +349,7 @@
     <string name="hide_oui">Ukryj OUI</string>
     <string name="block_mac">Blokuj</string>
     <string name="clear_db_button">Wyczyść bazę danych</string>
+    <string name="clear_db_uploading">Nie można wyczyścić bazy danych podczas przesyłania lub importu.</string>
     <string name="clear_db_text">Usuń wszystkie lokalne obserwacje</string>
     <string name="delete_db_confirm">Na pewno chcesz usuąć lokalne dane? Informacje o sieciach możesz ponownie pobrać z WiGLE, lecz informacje o pozycjach i obserwacjach zostaną utracone.</string>
     <string name="no_wigle_conn">Nie można połączyć się z WiGLE. Sprawdź połączenie i spróbuj ponownie.</string>
@@ -489,6 +490,14 @@
     <string name="phone_permission_detail">WiGLE może wyciszyć dźwięk aplikacji po odebraniu połączenia przychodzącego na urządzeniu. To uprawnienie informuje aplikację, że ma przestać odtwarzać dźwięki, aby można było rozmawiać.</string>
     <string name="database_stats">Lokalna baza danych (w urządzeniu):</string>
     <string name="storage_usage">Pamięć: %1$d%% zajęte (%2$s wolne)</string>
+    <string name="storage_wigle">WiGLE</string>
+    <string name="storage_not_wigle">Inne aplikacje i system</string>
+    <string name="storage_database">Baza danych</string>
+    <string name="storage_backups">Kopie zapasowe</string>
+    <string name="storage_uploads">Przesłane i wyeksportowane</string>
+    <string name="storage_imports">Zaimportowane</string>
+    <string name="storage_cache">Pamięć podręczna</string>
+    <string name="storage_other">Inne</string>
     <string name="export">Eksport danych</string>
     <string name="backup_restore">Kopia zapasowa i przywracanie</string>
     <string name="flag_whole_database">Oznacz całą bazę do przesłania</string>

@@ -99,10 +99,19 @@ public final class UploadsListAdapter extends AbstractListAdapter<Upload> {
             String message = context.getString(R.string.csv);
             if (!userId.isEmpty() && (!isAnonymous)) {
                 if (upload.getDownloadedToLocal()) {
-                    message += context.getString(R.string.downloaded) + context.getString(R.string.click_access);
-                    final String fileName = transId + FileUtility.CSV_GZ_EXT;
-                    ib.setOnClickListener(v -> handleCsvShare(transId, fileName, fragment));
+                    message += context.getString(R.string.downloaded);
+                    if (upload.isCsvOnDevice()) {
+                        message += context.getString(R.string.click_access);
+                        final String fileName = transId + FileUtility.CSV_GZ_EXT;
+                        ib.setOnClickListener(v -> handleCsvShare(transId, fileName, fragment));
+                    } else {
+                        ib.setOnClickListener(v -> Logging.info("CSV no longer on device for " + transId));
+                    }
                     ib.setImageResource(R.drawable.ic_ulstatus_dl);
+                } else if (upload.getUploadedFromLocal() && !upload.isCsvOnDevice()) {
+                    message += context.getString(completed ? R.string.uploaded : R.string.not_proc);
+                    ib.setImageResource(completed ? R.drawable.ic_ulstatus_uled : R.drawable.ic_ulstatus_queued);
+                    ib.setOnClickListener(v -> Logging.info("CSV no longer on device for " + transId));
                 } else if (upload.getUploadedFromLocal()) {
                     final String fName = upload.getFileName();
                     final String fileName = fName.substring(fName.indexOf("_") + 1) + FileUtility.GZ_EXT;
@@ -124,6 +133,10 @@ public final class UploadsListAdapter extends AbstractListAdapter<Upload> {
                         message += context.getString(R.string.uploaded) + context.getString(R.string.click_download);
                         ib.setImageResource(R.drawable.ic_ulstatus_nolocal);
                         ib.setOnClickListener(v -> {
+                            if (CsvDownloader.isImporting(transId)) {
+                                Logging.info("already importing " + transId);
+                                return;
+                            }
                             //disable buttons
                             disableListButtons = true;
                             notifyDataSetChanged();
@@ -131,7 +144,10 @@ public final class UploadsListAdapter extends AbstractListAdapter<Upload> {
                             final CsvDownloader task = new CsvDownloader(fragment.getActivity(), ListFragment.lameStatic.dbHelper, transId,
                                     (json, isCache) -> {
                                         UploadsListAdapter.handleCsvDownload(transId, json);
-                                        upload.setDownloadedToLocal(true);
+                                        if (json != null && json.optBoolean("success")) {
+                                            upload.setDownloadedToLocal(true);
+                                            upload.setCsvOnDevice(true);
+                                        }
                                         disableListButtons = false;
                                         Activity activity = fragment.getActivity();
                                         if (null != activity) {

@@ -349,6 +349,7 @@
     <string name="hide_oui">Hide OUI</string>
     <string name="block_mac">Block</string>
     <string name="clear_db_button">Clear DB</string>
+    <string name="clear_db_uploading">لا يمكن مسح قاعدة البيانات أثناء إجراء تحميل أو استيراد.</string>
     <string name="clear_db_text">Delete all local observations</string>
     <string name="delete_db_confirm">Are you sure you want to clear your local data? You can re-download network data from WiGLE, but position and observation information will be lost.</string>
     <string name="no_wigle_conn">تعذر الاتصال ب ويغل. الرجاء التحقق من الاتصال وإعادة المحاولة.</string>
@@ -489,6 +490,14 @@
     <string name="phone_permission_detail">يمكن لتطبيق WiGLE كتم صوت التطبيق عندما تردّ على مكالمة واردة على جهازك. يُعلم هذا الإذن التطبيق بأنه يجب أن يتوقف عن تشغيل الأصوات حتى تتمكن من التحدث.</string>
     <string name="database_stats">قاعدة بيانات محلية (على الجهاز):</string>
     <string name="storage_usage">التخزين: %1$d%% مستخدم (%2$s متاح)</string>
+    <string name="storage_wigle">WiGLE</string>
+    <string name="storage_not_wigle">التطبيقات الأخرى والنظام</string>
+    <string name="storage_database">قاعدة البيانات</string>
+    <string name="storage_backups">النسخ الاحتياطية</string>
+    <string name="storage_uploads">التحميلات والتصدير</string>
+    <string name="storage_imports">الواردات</string>
+    <string name="storage_cache">ذاكرة التخزين المؤقت</string>
+    <string name="storage_other">أخرى</string>
     <string name="export">تصدير البيانات</string>
     <string name="backup_restore">النسخ الاحتياطي والاستعادة</string>
     <string name="flag_whole_database">تعيين قاعدة البيانات بالكامل للتحميل</string>

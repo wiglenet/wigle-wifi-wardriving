@@ -7,6 +7,7 @@
     <color name="signal_five">#FFAA00</color>
     <color name="signal_six">#FF5500</color>
     <color name="signal_seven">#FF0000</color>
+    <color name="storage_other">#808080</color>
     <color name="gps_sat">#46AA00</color>
     <color name="gps_network">#DDDD00</color>
     <color name="gps_passive">#FFA500</color>

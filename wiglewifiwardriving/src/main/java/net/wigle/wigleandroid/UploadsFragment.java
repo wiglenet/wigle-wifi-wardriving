@@ -26,6 +26,8 @@ import android.widget.TextView;
 
 import com.google.android.material.navigation.NavigationView;
 
+import net.wigle.wigleandroid.background.CsvDownloader;
+import net.wigle.wigleandroid.db.DatabaseHelper;
 import net.wigle.wigleandroid.model.Upload;
 import net.wigle.wigleandroid.model.api.UploadsResponse;
 import net.wigle.wigleandroid.net.AuthenticatedRequestCompletedListener;
@@ -41,6 +43,7 @@ import java.io.File;
 import java.text.DecimalFormat;
 import java.text.NumberFormat;
 import java.util.Collections;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -171,30 +174,37 @@ public class UploadsFragment extends ProgressThrobberFragment {
                         public void onTaskSucceeded(UploadsResponse response) {
                             try {
                                 List<File> filesOnDevice = FileUtility.getCsvUploadsAndDownloads(getContext());
+                                final Map<String, DatabaseHelper.UploadRecord> tracked = trackedUploads(response);
                                 for (Upload u: response.getResults()) {
-                                    boolean onDevice = false;
+                                    final DatabaseHelper.UploadRecord record =
+                                            tracked == null ? null : tracked.get(u.getTransid());
+                                    File onDevice = null;
+                                    boolean ownFile = false;
                                     final String withExt = u.getFileName() + FileUtility.GZ_EXT;
                                     for (int j = 0; j < filesOnDevice.size(); j++) {
                                         final File f = filesOnDevice.get(j);
-                                        if (withExt.contains(f.getName())) {
-                                            //DEBUG: Logging.info("matched (uploaded): "+withExt+" v. "+f.getName());
-                                            onDevice = true;
-                                            u.setUploadedFromLocal(true);
-                                            u.setDownloadedToLocal(false);
-                                            filesOnDevice.remove(j);
-                                            break;
-                                        } else if (f.getName().startsWith(u.getTransid())) {
-                                            //DEBUG: Logging.info("matched (downloaded): "+withExt+" v. "+f.getName());
-                                            onDevice = true;
-                                            u.setUploadedFromLocal(false);
-                                            u.setDownloadedToLocal(true);
-                                            filesOnDevice.remove(j);
+                                        ownFile = withExt.contains(f.getName());
+                                        if (ownFile || f.getName().startsWith(u.getTransid())) {
+                                            //DEBUG: Logging.info("matched: "+withExt+" v. "+f.getName());
+                                            onDevice = filesOnDevice.remove(j);
                                             break;
                                         }
                                     }
-                                    if (!onDevice) {
+                                    final boolean downloadedFile = onDevice != null && !ownFile;
+                                    if (tracked != null && needsImport(u, record, downloadedFile)) {
+                                        // offered for import, even if there's a file: having the CSV doesn't
+                                        // mean its observations are in the database
+                                        u.setCsvOnDevice(false);
                                         u.setUploadedFromLocal(false);
                                         u.setDownloadedToLocal(false);
+                                    } else {
+                                        u.setCsvOnDevice(onDevice != null);
+                                        final boolean present = record != null
+                                                && record.importState == DatabaseHelper.IMPORT_STATE_PRESENT;
+                                        u.setUploadedFromLocal(onDevice != null ? ownFile
+                                                : present && record.localOrigin);
+                                        u.setDownloadedToLocal(onDevice != null ? !ownFile
+                                                : present && !record.localOrigin);
                                     }
                                     u.setHumanReadableStatus(statusValue(u.getStatus()));
                                 }
@@ -220,6 +230,35 @@ public class UploadsFragment extends ProgressThrobberFragment {
         } else {
             Logging.error("preventing download because previous is still in progress.");
         }
+    }
+
+    /** @return what the database knows of the uploads in the response, or null if it can't be read */
+    private static Map<String, DatabaseHelper.UploadRecord> trackedUploads(final UploadsResponse response) {
+        try {
+            final List<String> transIds = new ArrayList<>();
+            for (final Upload u : response.getResults()) {
+                transIds.add(u.getTransid());
+            }
+            return ListFragment.lameStatic.dbHelper.getUploadRecords(transIds);
+        } catch (final Exception ex) {
+            Logging.error("unable to look up tracked uploads: " + ex, ex);
+            return null;
+        }
+    }
+
+    /** whether an upload can be imported, and its observations aren't already (all) in the database */
+    private boolean needsImport(final Upload upload, final DatabaseHelper.UploadRecord record,
+                                final boolean downloadedFile) {
+        if (!Upload.Status.SUCCESS.equals(upload.getStatus()) || CsvDownloader.isImporting(upload.getTransid())) {
+            return false;
+        }
+        if (record != null) {
+            return record.importState != DatabaseHelper.IMPORT_STATE_PRESENT;
+        }
+        // no record: until migration's done, that means nothing. After, a downloaded file was never imported.
+        final Activity a = getActivity();
+        return downloadedFile && a != null && a.getSharedPreferences(PreferenceKeys.SHARED_PREFS, 0)
+                .getBoolean(PreferenceKeys.PREF_UPLOADS_MIGRATED, false);
     }
 
     private void setupListView(final View view) {

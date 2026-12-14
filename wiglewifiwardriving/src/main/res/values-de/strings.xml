@@ -348,6 +348,7 @@
     <string name="hide_oui">Verstecke OUI</string>
     <string name="block_mac">Blockieren</string>
     <string name="clear_db_button">leere DB</string>
+    <string name="clear_db_uploading">Die Datenbank kann nicht gelöscht werden, während ein Upload oder Import läuft.</string>
     <string name="clear_db_text">Alle lokalen Beobachtungen löschen</string>
     <string name="delete_db_confirm">ACHTUNG! Sind Sie sicher, dass Sie Ihre lokalen Daten löschen möchten? Sie können Netzwerkdaten von WiGLE neu herunterladen, aber Positions- und Beobachtungsinformationen gehen verloren.</string>
     <string name="no_wigle_conn">Keine Verbindung zu WiGLE möglich. Bitte überprüfen Sie Ihre Verbindung und versuchen Sie es erneut.</string>
@@ -489,6 +490,14 @@
     <string name="phone_permission_detail">WiGLE kann die App-Audioausgabe stumm schalten, wenn Sie einen eingehenden Anruf auf Ihrem Gerät annehmen. Mit dieser Berechtigung erfährt die App, dass sie keine Töne mehr abspielen soll, damit Sie sprechen können.</string>
     <string name="database_stats">Lokale (geräteinterne) Datenbank:</string>
     <string name="storage_usage">Speicher: %1$d%% belegt (%2$s frei)</string>
+    <string name="storage_wigle">WiGLE</string>
+    <string name="storage_not_wigle">Andere Apps und System</string>
+    <string name="storage_database">Datenbank</string>
+    <string name="storage_backups">Backups</string>
+    <string name="storage_uploads">Uploads und Exporte</string>
+    <string name="storage_imports">Importe</string>
+    <string name="storage_cache">Cache</string>
+    <string name="storage_other">Sonstiges</string>
     <string name="export">Datenexport</string>
     <string name="backup_restore">Sichern und Wiederherstellen</string>
     <string name="flag_whole_database">Gesamte Datenbank zum Upload markieren</string>

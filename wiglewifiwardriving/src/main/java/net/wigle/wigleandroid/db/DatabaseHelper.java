@@ -18,10 +18,15 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 import java.util.NoSuchElementException;
+import java.util.Set;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -41,6 +46,7 @@ import net.wigle.wigleandroid.util.FileUtility;
 import net.wigle.wigleandroid.util.Logging;
 import net.wigle.wigleandroid.util.PreferenceKeys;
 
+import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -142,9 +148,26 @@ public final class DatabaseHelper extends Thread {
                     + "time long not null"
                     + ")";
 
+    public static final String UPLOAD_TABLE = "upload";
+    private static final String UPLOAD_CREATE =
+            "create table " + UPLOAD_TABLE + " ( "
+                    + "_id integer primary key autoincrement,"
+                    + "wigle_trans_id text not null unique,"
+                    + "local_origin integer not null default 0,"
+                    + "import_state integer not null default 0," // 0 = absent, 1 = in progress, 2 = present
+                    + "start_marker integer,"
+                    + "end_marker integer"
+                    + ")";
+    // upload.import_state: whether the upload's observations are in the location table
+    public static final int IMPORT_STATE_ABSENT = 0;
+    public static final int IMPORT_STATE_IN_PROGRESS = 1;
+    public static final int IMPORT_STATE_PRESENT = 2;
+
     private static final String LOCATION_DELETE = "drop table " + LOCATION_TABLE;
     private static final String NETWORK_DELETE = "drop table " + NETWORK_TABLE;
     private static final String ROUTE_DELETE = "drop table " + ROUTE_TABLE;
+    private static final String UPLOAD_RESET = "update " + UPLOAD_TABLE
+            + " set import_state = " + IMPORT_STATE_ABSENT + ", start_marker = null, end_marker = null";
 
     /**
      * keeps observation queries fast ({@code WHERE bssid = ? ORDER BY _id DESC}).
@@ -190,6 +213,8 @@ public final class DatabaseHelper extends Thread {
     private SQLiteDatabase db;
 
     private static final int MAX_QUEUE = 512;
+    private static final int MAX_EXTERNAL_QUEUE = MAX_QUEUE / 2; // under isFastMode's threshold
+    private static final long EXTERNAL_QUEUE_WAIT_MS = 5L;
     private static final int MAX_DRAIN = 512; // seems to work fine slurping the whole darn thing
     private static final String ERROR = "error";
     private static final String EXCEPTION = "exception";
@@ -277,6 +302,9 @@ public final class DatabaseHelper extends Thread {
             ROUTE_POINT,
             CLEAR_DEFAULT_ROUTE,
             DELETE_ROUTE,
+            RECORD_UPLOAD,
+            BEGIN_IMPORT,
+            FINISH_IMPORT,
             CLEAR_DATABASE
         }
 
@@ -295,6 +323,7 @@ public final class DatabaseHelper extends Thread {
         public final CountDownLatch completion;
         public final AtomicInteger result;
         public final AtomicReference<Exception> error;
+        public final List<ContentValues> uploads;
 
         public DBUpdate( final Network network, final int level, final Location location, final boolean newForRun, final boolean frequencyChanged, final boolean typeMorphed ) {
             this(network, level, location, newForRun, frequencyChanged, typeMorphed, 0);
@@ -316,12 +345,20 @@ public final class DatabaseHelper extends Thread {
             this.completion = null;
             this.result = null;
             this.error = null;
+            this.uploads = null;
         }
 
         private DBUpdate(final Op op, final Location location, final int wifiVisible,
                          final int cellVisible, final int btVisible, final long runId,
                          final CountDownLatch completion, final AtomicInteger result,
                          final AtomicReference<Exception> error) {
+            this(op, location, wifiVisible, cellVisible, btVisible, runId, completion, result, error, null);
+        }
+
+        private DBUpdate(final Op op, final Location location, final int wifiVisible,
+                         final int cellVisible, final int btVisible, final long runId,
+                         final CountDownLatch completion, final AtomicInteger result,
+                         final AtomicReference<Exception> error, final List<ContentValues> uploads) {
             this.op = op;
             this.network = null;
             this.level = 0;
@@ -337,6 +374,7 @@ public final class DatabaseHelper extends Thread {
             this.completion = completion;
             this.result = result;
             this.error = error;
+            this.uploads = uploads;
         }
 
         static DBUpdate routePoint(final Location location, final int wifiVisible,
@@ -352,6 +390,18 @@ public final class DatabaseHelper extends Thread {
         static DBUpdate deleteRoute(final long runId, final CountDownLatch completion,
                                     final AtomicReference<Exception> error) {
             return new DBUpdate(Op.DELETE_ROUTE, null, 0, 0, 0, runId, completion, null, error);
+        }
+
+        static DBUpdate recordUpload(final List<ContentValues> uploads, final CountDownLatch completion,
+                                     final AtomicReference<Exception> error) {
+            return new DBUpdate(Op.RECORD_UPLOAD, null, 0, 0, 0, 0L, completion, null, error, uploads);
+        }
+
+        static DBUpdate importState(final Op op, final String transId, final CountDownLatch completion,
+                                    final AtomicReference<Exception> error) {
+            final ContentValues values = new ContentValues();
+            values.put("wigle_trans_id", transId);
+            return new DBUpdate(op, null, 0, 0, 0, 0L, completion, null, error, Collections.singletonList(values));
         }
 
         static DBUpdate clearDatabase(final CountDownLatch completion, final AtomicInteger result,
@@ -746,7 +796,8 @@ public final class DatabaseHelper extends Thread {
                 }
             }
         }
-        else if ( db.getVersion() == 1 ) {
+        // ALIBI: each step falls through to the next, so an old database fully upgrades in a single open
+        if ( db.getVersion() == 1 ) {
             Logging.info("upgrading db from 1 to 2");
             try {
                 db.execSQL( "ALTER TABLE network ADD COLUMN bestlevel integer not null default 0" );
@@ -760,7 +811,8 @@ public final class DatabaseHelper extends Thread {
                     db.setVersion(2);
                 }
             }
-        } else if ( db.getVersion() == 2) {
+        }
+        if ( db.getVersion() == 2) {
             Logging.info("upgrading db from 2 to 3");
             try {
                 db.execSQL( "ALTER TABLE "+LOCATION_TABLE+" ADD COLUMN external integer not null default 0" );
@@ -771,19 +823,29 @@ public final class DatabaseHelper extends Thread {
                     db.setVersion(3);
                 }
             }
-        } else if ( db.getVersion() == 3) {
+        }
+        if ( db.getVersion() == 3) {
             Logging.info("upgrading db from 3 to 4");
             try {
-                db.execSQL( "ALTER TABLE "+NETWORK_TABLE+" ADD COLUMN rcois text not null default ''" );
-                db.execSQL( "ALTER TABLE "+NETWORK_TABLE+" ADD COLUMN mfgrid integer not null default 0" );
-                db.execSQL( "ALTER TABLE "+NETWORK_TABLE+" ADD COLUMN service text not null default ''" );
-                db.execSQL( "ALTER TABLE "+LOCATION_TABLE+" ADD COLUMN mfgrid integer not null default 0" );
+                // ALIBI: fresh databases are stamped version 3, but their create statements already have these columns
+                addColumnIfMissing( NETWORK_TABLE, "rcois", "text not null default ''" );
+                addColumnIfMissing( NETWORK_TABLE, "mfgrid", "integer not null default 0" );
+                addColumnIfMissing( NETWORK_TABLE, "service", "text not null default ''" );
+                addColumnIfMissing( LOCATION_TABLE, "mfgrid", "integer not null default 0" );
                 db.setVersion(4);
             } catch ( SQLiteException ex ) {
-                Logging.info("ex: " + ex, ex);
-                if ( "duplicate column name".equals( ex.toString() ) ) {
-                    db.setVersion(4);
+                Logging.error("failed upgrading db from 3 to 4: " + ex, ex);
+            }
+        }
+        if ( db.getVersion() == 4) {
+            Logging.info("upgrading db from 4 to 5");
+            try {
+                if ( ! tableExists( db, UPLOAD_TABLE ) ) {
+                    db.execSQL(UPLOAD_CREATE);
                 }
+                db.setVersion(5);
+            } catch ( SQLiteException ex ) {
+                Logging.error("failed upgrading db from 4 to 5: " + ex, ex);
             }
         }
 
@@ -1048,8 +1110,137 @@ public final class DatabaseHelper extends Thread {
         if (done.get()) {
             throw new InterruptedException("db closed");
         }
+        // ALIBI: leave room in the queue, or live scans end up in fast mode (or dropped) during an import
+        while (queue.size() >= MAX_EXTERNAL_QUEUE && !done.get()) {
+            Thread.sleep(EXTERNAL_QUEUE_WAIT_MS);
+        }
         final DBUpdate update = new DBUpdate( network, network.getLevel(), location, newForRun, false, false, 1 );
         queue.put(update);
+    }
+
+    /**
+     * Queue a record of a locally-originated upload, one row per transid.
+     * @param transIds the transids the server assigned to the upload
+     * @param startMarker the first location _id in the upload, or null if it had no rows
+     * @param endMarker the last location _id in the upload (the new DB marker), or null if it had no rows
+     */
+    public void recordLocalUpload(final List<String> transIds, final Long startMarker, final Long endMarker)
+            throws InterruptedException {
+        if (done.get()) {
+            throw new InterruptedException("db closed");
+        }
+        final List<ContentValues> uploads = new ArrayList<>();
+        for (final String transId : transIds) {
+            final ContentValues values = new ContentValues();
+            values.put("wigle_trans_id", transId);
+            values.put("local_origin", 1);
+            values.put("import_state", IMPORT_STATE_PRESENT);
+            values.put("start_marker", startMarker);
+            values.put("end_marker", endMarker);
+            uploads.add(values);
+        }
+        queue.put(DBUpdate.recordUpload(uploads, null, null));
+    }
+
+    /**
+     * Queue a note that an upload's observations are about to be imported. Call before queueing them.
+     */
+    public void recordImportStarted(final String transId) throws InterruptedException {
+        if (done.get()) {
+            throw new InterruptedException("db closed");
+        }
+        queue.put(DBUpdate.importState(DBUpdate.Op.BEGIN_IMPORT, transId, null, null));
+    }
+
+    /**
+     * Note that all of an upload's observations have been queued, waiting until they and the note are
+     * written. Blocking: not for the main thread.
+     */
+    public void recordImportFinished(final String transId) throws DBException {
+        enqueueAndWait(DBUpdate.importState(DBUpdate.Op.FINISH_IMPORT, transId,
+                new CountDownLatch(1), new AtomicReference<>()));
+    }
+
+    /**
+     * Record uploads known from the server and local files, waiting for the write. Blocking: not for the
+     * main thread. Uploads that already have rows are left as they are.
+     * @param localOriginByTransId transids, and whether each was uploaded from this device
+     * @return the transids that have rows afterward
+     */
+    public Set<String> recordMigratedUploads(final Map<String, Boolean> localOriginByTransId) throws DBException {
+        final List<ContentValues> uploads = new ArrayList<>();
+        for (final Map.Entry<String, Boolean> entry : localOriginByTransId.entrySet()) {
+            final ContentValues values = new ContentValues();
+            values.put("wigle_trans_id", entry.getKey());
+            values.put("local_origin", entry.getValue() ? 1 : 0);
+            values.put("import_state", IMPORT_STATE_PRESENT);
+            uploads.add(values);
+        }
+        enqueueAndWait(DBUpdate.recordUpload(uploads, new CountDownLatch(1), new AtomicReference<>()));
+        // ALIBI: insert failures don't fail the batch, so check what's really there
+        return getUploadRecords(localOriginByTransId.keySet()).keySet();
+    }
+
+    /** what we know about an upload */
+    public static final class UploadRecord {
+        /** whether it was uploaded from this device */
+        public final boolean localOrigin;
+        /** one of the IMPORT_STATE constants */
+        public final int importState;
+
+        private UploadRecord(final boolean localOrigin, final int importState) {
+            this.localOrigin = localOrigin;
+            this.importState = importState;
+        }
+    }
+
+    /**
+     * Look up tracked uploads
+     * @param transIds the transids to look for
+     * @return the records of those that have them, by transid
+     */
+    public Map<String, UploadRecord> getUploadRecords(final Collection<String> transIds) throws DBException {
+        checkDB();
+        final Map<String, UploadRecord> result = new HashMap<>();
+        if (!tableExists(db, UPLOAD_TABLE)) {
+            return result;
+        }
+        for (final String transId : transIds) {
+            if (transId == null) {
+                continue;
+            }
+            try (Cursor cursor = trackedQuery("SELECT local_origin, import_state FROM " + UPLOAD_TABLE
+                    + " WHERE wigle_trans_id = ?", new String[]{transId})) {
+                if (cursor.moveToFirst()) {
+                    result.put(transId, new UploadRecord(cursor.getInt(0) != 0, cursor.getInt(1)));
+                }
+            }
+        }
+        return result;
+    }
+
+    /**
+     * Identify imported observations already stored, so a retried import can skip them. Scans the whole
+     * location table, since older databases have no useful index: call once per import, not per row.
+     * @return keys as made by {@link #observationKey}
+     */
+    public Set<String> getExternalObservationKeys(final long fromTime, final long toTime) throws DBException {
+        checkDB();
+        final Set<String> result = new HashSet<>();
+        try (Cursor cursor = trackedQuery("SELECT bssid,level,lat,lon,time FROM " + LOCATION_TABLE
+                + " WHERE external = 1 AND time BETWEEN ? AND ?",
+                new String[]{Long.toString(fromTime), Long.toString(toTime)})) {
+            while (cursor.moveToNext()) {
+                result.add(observationKey(cursor.getString(0), cursor.getInt(1), cursor.getDouble(2),
+                        cursor.getDouble(3), cursor.getLong(4)));
+            }
+        }
+        return result;
+    }
+
+    public static String observationKey(final String bssid, final int level, final double lat,
+                                        final double lon, final long time) {
+        return bssid + '|' + level + '|' + lat + '|' + lon + '|' + time;
     }
 
     public boolean addObservation( final Network network, final Location location, final boolean newForRun ) {
@@ -1167,6 +1358,13 @@ public final class DatabaseHelper extends Thread {
             case DELETE_ROUTE:
                 applyDeleteRoute(update.runId);
                 break;
+            case RECORD_UPLOAD:
+                applyRecordUpload(update);
+                break;
+            case BEGIN_IMPORT:
+            case FINISH_IMPORT:
+                applyImportState(update);
+                break;
             case CLEAR_DATABASE:
                 // deferred until after the observation transaction commits
                 break;
@@ -1222,6 +1420,61 @@ public final class DatabaseHelper extends Thread {
         if (null != db) {
             db.execSQL(DELETE_ROUTE_BY_ID, new Object[]{runId});
             Logging.info("Deleted route run_id=" + runId);
+        }
+    }
+
+    private void applyRecordUpload(final DBUpdate update) throws DBException {
+        ensureOpen();
+        if (!tableExists(db, UPLOAD_TABLE)) {
+            Logging.info("no upload table, not recording upload");
+            return;
+        }
+        for (final ContentValues values : update.uploads) {
+            try {
+                final long id = db.insertWithOnConflict(UPLOAD_TABLE, null, values,
+                        SQLiteDatabase.CONFLICT_IGNORE);
+                if (id == -1L) {
+                    Logging.warn("upload not recorded (already present?): " + values);
+                }
+            } catch (final SQLiteDatabaseLockedException ex) {
+                // let the worker retry the batch
+                throw ex;
+            } catch (final SQLException ex) {
+                // ALIBI: upload bookkeeping shouldn't roll back observations in the same batch
+                Logging.error("failed to record upload: " + values + " ex: " + ex, ex);
+            }
+        }
+    }
+
+    private void applyImportState(final DBUpdate update) throws DBException {
+        ensureOpen();
+        if (!tableExists(db, UPLOAD_TABLE)) {
+            Logging.info("no upload table, not recording import");
+            return;
+        }
+        final ContentValues values = new ContentValues(update.uploads.get(0));
+        final String transId = values.getAsString("wigle_trans_id");
+        try {
+            if (update.op == DBUpdate.Op.BEGIN_IMPORT) {
+                values.put("local_origin", 0);
+                values.put("import_state", IMPORT_STATE_IN_PROGRESS);
+                // an existing row keeps its origin and markers
+                if (db.insertWithOnConflict(UPLOAD_TABLE, null, values, SQLiteDatabase.CONFLICT_IGNORE) == -1L) {
+                    db.execSQL("UPDATE " + UPLOAD_TABLE + " SET import_state = " + IMPORT_STATE_IN_PROGRESS
+                            + " WHERE wigle_trans_id = ?", new Object[]{transId});
+                }
+            } else {
+                // ALIBI: if the database was cleared mid-import, the state's been reset and should stay that way
+                db.execSQL("UPDATE " + UPLOAD_TABLE + " SET import_state = " + IMPORT_STATE_PRESENT
+                        + " WHERE wigle_trans_id = ? AND import_state = " + IMPORT_STATE_IN_PROGRESS,
+                        new Object[]{transId});
+            }
+        } catch (final SQLiteDatabaseLockedException ex) {
+            // let the worker retry the batch
+            throw ex;
+        } catch (final SQLException ex) {
+            // ALIBI: upload bookkeeping shouldn't roll back observations in the same batch
+            Logging.error("failed to record import of " + transId + ": " + ex, ex);
         }
     }
 
@@ -1482,7 +1735,9 @@ public final class DatabaseHelper extends Thread {
         //    + " changeWorthy: " + changeWorthy + " mediumChange: " + mediumChange + " smallLocDelay: " + smallLocDelay
         //    + " smallChange: " + smallChange + " latDiff: " + latDiff + " lonDiff: " + lonDiff);
 
-        if ( !blank && (isNew || bigChange || (! fastMode && changeWorthy )) ) {
+        // ALIBI: the change checks thin out live scans; imported observations were thinned when first recorded
+        final boolean external = update.external != 0;
+        if ( !blank && (external || isNew || bigChange || (! fastMode && changeWorthy )) ) {
             // MainActivity.info("inserting loc: " + network.getSsid() );
             long start;
             insertLocationExternal.bindString(1, bssid);
@@ -1513,9 +1768,17 @@ public final class DatabaseHelper extends Thread {
             cached.bestlat = location.getLatitude();
             cached.bestlon = location.getLongitude();
             cached.mfgrid = network.getBleMfgrIdAsInt();
-            previousWrittenLocationsCache.put( bssid, cached );
+            if ( external ) {
+                // what's imported may be older than what we have: read it from the db next time
+                previousWrittenLocationsCache.remove( bssid );
+            } else {
+                previousWrittenLocationsCache.put( bssid, cached );
+            }
 
-            if ( ! isNew ) {
+            if ( external && ! isNew ) {
+                updateNetworkFromExternal( update, lasttime, bestlevel, likelyJunk );
+            }
+            else if ( ! isNew ) {
                 // update the network with the lasttime,lastlat,lastlon
                 updateNetwork.bindLong( 1, location.getTime() );
                 updateNetwork.bindDouble( 2, location.getLatitude() );
@@ -1578,6 +1841,35 @@ public final class DatabaseHelper extends Thread {
         // }
     }
 
+
+    /**
+     * Update a network we already have from an imported observation, which may be older than what we
+     * know, and lacks some fields (RCOIs, manufacturer, services) - so doesn't replace those.
+     */
+    private void updateNetworkFromExternal( final DBUpdate update, final long lasttime, final int bestlevel,
+                                            final boolean likelyJunk ) {
+        if ( likelyJunk ) {
+            return;
+        }
+        final Network network = update.network;
+        final Location location = update.location;
+        final String bssid = network.getBssid();
+        if ( location.getTime() > lasttime ) {
+            db.execSQL( "UPDATE " + NETWORK_TABLE + " SET lasttime = ?, lastlat = ?, lastlon = ?,"
+                    + " ssid = CASE WHEN ? = '' THEN ssid ELSE ? END,"
+                    + " capabilities = CASE WHEN ? = '' THEN capabilities ELSE ? END,"
+                    + " frequency = CASE WHEN frequency = 0 THEN ? ELSE frequency END"
+                    + " WHERE bssid = ?",
+                    new Object[]{ location.getTime(), location.getLatitude(), location.getLongitude(),
+                            network.getSsid(), network.getSsid(),
+                            network.getCapabilities(), network.getCapabilities(),
+                            network.getFrequency(), bssid } );
+        }
+        if ( bestlevel == 0 || update.level > bestlevel ) {
+            db.execSQL( "UPDATE " + NETWORK_TABLE + " SET bestlevel = ?, bestlat = ?, bestlon = ? WHERE bssid = ?",
+                    new Object[]{ update.level, location.getLatitude(), location.getLongitude(), bssid } );
+        }
+    }
 
   /*
    * GPS location interpolation strategy:
@@ -1894,6 +2186,18 @@ public final class DatabaseHelper extends Thread {
         }
     }
 
+    private void addColumnIfMissing( final String table, final String column, final String definition ) {
+        try (Cursor c = db.rawQuery( "PRAGMA table_info(" + table + ")", null )) {
+            final int nameIndex = c.getColumnIndexOrThrow( "name" );
+            while ( c.moveToNext() ) {
+                if ( column.equalsIgnoreCase( c.getString( nameIndex ) ) ) {
+                    return;
+                }
+            }
+        }
+        db.execSQL( "ALTER TABLE " + table + " ADD COLUMN " + column + " " + definition );
+    }
+
     private long getMaxIdFromDB( final String table ) throws DBException {
         checkDB();
         try (Cursor cursor = trackedQuery("select MAX(_id) FROM " + table, null)) {
@@ -2097,7 +2401,14 @@ public final class DatabaseHelper extends Thread {
         return result;
     }
 
+    /**
+     * @return 1 if the database was cleared, 0 on failure or if refused because an upload is in flight
+     */
     public int clearDatabase() {
+        if (!UploadGuard.tryBeginClear()) {
+            Logging.warn("upload in flight, refusing to clear database");
+            return 0;
+        }
         final CountDownLatch completion = new CountDownLatch(1);
         final AtomicInteger result = new AtomicInteger(0);
         final AtomicReference<Exception> error = new AtomicReference<>();
@@ -2106,6 +2417,8 @@ public final class DatabaseHelper extends Thread {
         } catch (final DBException ex) {
             Logging.error("queued clear database failed: " + ex, ex);
             return 0;
+        } finally {
+            UploadGuard.endClear();
         }
         return result.get();
     }
@@ -2124,6 +2437,13 @@ public final class DatabaseHelper extends Thread {
 
             Logging.info( "deleting route table" );
             db.execSQL(ROUTE_DELETE);
+
+            if ( tableExists( db, UPLOAD_TABLE ) ) {
+                // ALIBI: keep upload history, but location ids restart after the drop, so old markers would
+                // point at unrelated rows - and the uploads' observations are no longer present.
+                Logging.info( "resetting upload table" );
+                db.execSQL(UPLOAD_RESET);
+            }
 
             Logging.info( "creating network table" );
             db.execSQL(NETWORK_CREATE);

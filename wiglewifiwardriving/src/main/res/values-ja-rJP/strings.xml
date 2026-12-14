@@ -352,6 +352,7 @@ KMLにエクスポート</string>
     <string name="hide_oui">OUIを非表示にする</string>
     <string name="block_mac">ブロック</string>
     <string name="clear_db_button">DBをクリア</string>
+    <string name="clear_db_uploading">アップロードまたはインポートの実行中はデータベースを消去できません。</string>
     <string name="clear_db_text">すべてのローカル観測を削除</string>
     <string name="delete_db_confirm">ローカルデータをクリアしてもよろしいですか？WiGLE からネットワークデータを再ダウンロードすることはできますが、位置と観測情報は失われます。</string>
     <string name="no_wigle_conn">WiGLE に接続できません。接続を確認して、再試行してください。</string>
@@ -492,6 +493,14 @@ KMLにエクスポート</string>
     <string name="phone_permission_detail">WiGLE は、端末で着信に応答するときにアプリの音声をミュートできます。この権限は、通話できるようアプリに音を止める必要があることを伝えます。</string>
     <string name="database_stats">端末内のローカルデータベース:</string>
     <string name="storage_usage">ストレージ: %1$d%% 使用中（空き %2$s）</string>
+    <string name="storage_wigle">WiGLE</string>
+    <string name="storage_not_wigle">他のアプリとシステム</string>
+    <string name="storage_database">データベース</string>
+    <string name="storage_backups">バックアップ</string>
+    <string name="storage_uploads">アップロードとエクスポート</string>
+    <string name="storage_imports">インポート</string>
+    <string name="storage_cache">キャッシュ</string>
+    <string name="storage_other">その他</string>
     <string name="export">データのエクスポート</string>
     <string name="backup_restore">バックアップと復元</string>
     <string name="flag_whole_database">アップロード用にデータベース全体を設定</string>

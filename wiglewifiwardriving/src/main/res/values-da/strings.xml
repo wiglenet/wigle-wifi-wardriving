@@ -349,6 +349,7 @@
     <string name="hide_oui">Hide OUI</string>
     <string name="block_mac">Block</string>
     <string name="clear_db_button">Clear DB</string>
+    <string name="clear_db_uploading">Databasen kan ikke ryddes, mens en upload eller import er i gang.</string>
     <string name="clear_db_text">Delete all local observations</string>
     <string name="delete_db_confirm">Are you sure you want to clear your local data? You can re-download network data from WiGLE, but position and observation information will be lost.</string>
     <string name="no_wigle_conn">Kan ikke oprette forbindelse til WiGLE. Kontroller din forbindelse og prøv igen.</string>
@@ -489,6 +490,14 @@
     <string name="phone_permission_detail">WiGLE kan slå app-lyd fra, når du besvarer et indgående opkald på din enhed. Denne tilladelse fortæller appen, at den skal stoppe med at afspille lyde, så du kan tale.</string>
     <string name="database_stats">Lokal (på enheden) database:</string>
     <string name="storage_usage">Lager: %1$d%% brugt (%2$s ledig)</string>
+    <string name="storage_wigle">WiGLE</string>
+    <string name="storage_not_wigle">Andre apps og system</string>
+    <string name="storage_database">Database</string>
+    <string name="storage_backups">Sikkerhedskopier</string>
+    <string name="storage_uploads">Uploads og eksporter</string>
+    <string name="storage_imports">Importer</string>
+    <string name="storage_cache">Cache</string>
+    <string name="storage_other">Andet</string>
     <string name="export">Dataeksport</string>
     <string name="backup_restore">Sikkerhedskopi og gendannelse</string>
     <string name="flag_whole_database">Angiv hele databasen til upload</string>

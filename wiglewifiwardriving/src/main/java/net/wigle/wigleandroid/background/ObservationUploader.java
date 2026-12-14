@@ -17,6 +17,7 @@ import androidx.fragment.app.FragmentActivity;
 import net.wigle.wigleandroid.TokenAccess;
 import net.wigle.wigleandroid.db.DBException;
 import net.wigle.wigleandroid.db.DatabaseHelper;
+import net.wigle.wigleandroid.db.UploadGuard;
 import net.wigle.wigleandroid.MainActivity;
 import net.wigle.wigleandroid.R;
 import net.wigle.wigleandroid.WiGLEAuthException;
@@ -90,6 +91,7 @@ public class ObservationUploader extends AbstractProgressApiRequest {
         int byteCount;
         int lineCount;
         boolean rowsCapped;
+        Long firstId; // first location _id written, null if none
     }
 
     // CSV output configuration
@@ -207,6 +209,9 @@ public class ObservationUploader extends AbstractProgressApiRequest {
     private void doUpload(final Bundle bundle )
             throws InterruptedException {
 
+        // blocks database clears until the server responds, or we fail before sending
+        final UploadGuard.Hold uploadHold = UploadGuard.beginUpload();
+        boolean sent = false;
         final Object[] fileFilename = new Object[2];
         try (final OutputStream fos = FileAccess.getOutputStream( context, bundle, fileFilename )) {
             final File file = (File) fileFilename[0];
@@ -261,6 +266,12 @@ public class ObservationUploader extends AbstractProgressApiRequest {
 
                     @Override
                     public void onTaskSucceeded(UploadReseponse response) {
+                        try (UploadGuard.Hold ignored = uploadHold) {
+                            handleSuccess(response);
+                        }
+                    }
+
+                    private void handleSuccess(final UploadReseponse response) {
                         Intent intent = new Intent();
                         if ( response != null && response.getSuccess() ) {
                             status = Status.SUCCESS;
@@ -278,6 +289,13 @@ public class ObservationUploader extends AbstractProgressApiRequest {
                             if (!transIds.isEmpty()) {
                                 final String transIdListStr = transIds.toString();
                                 Logging.info("upload resulted in transIds: "+transIdListStr);
+                                try {
+                                    dbHelper.recordLocalUpload(transIds, countStats.firstId,
+                                            countStats.firstId == null ? null : Long.valueOf(maxId));
+                                } catch (final InterruptedException ex) {
+                                    Logging.error("interrupted recording upload: " + transIdListStr, ex);
+                                    Thread.currentThread().interrupt();
+                                }
                                 intent.putExtra(PreferenceKeys.PREF_MAX_DB, maxId);
                                 intent.putExtra(PreferenceKeys.PREF_DB_MARKER, maxId);
                                 intent.putExtra("transIds", transIdListStr);
@@ -299,6 +317,12 @@ public class ObservationUploader extends AbstractProgressApiRequest {
 
                     @Override
                     public void onTaskFailed(int httpStatus, JSONObject error) {
+                        try (UploadGuard.Hold ignored = uploadHold) {
+                            handleFailure(httpStatus, error);
+                        }
+                    }
+
+                    private void handleFailure(final int httpStatus, final JSONObject error) {
                         Intent intent = new Intent();
                         intent.setAction(UPLOAD_FAILED_INTENT);
                         status = Status.FAIL;
@@ -326,6 +350,7 @@ public class ObservationUploader extends AbstractProgressApiRequest {
                         context.sendBroadcast(intent);
                     }
                 });
+                sent = true;
             }
         } catch ( final InterruptedException ex ) {
             Logging.info("ObservationUploader interrupted");
@@ -347,6 +372,10 @@ public class ObservationUploader extends AbstractProgressApiRequest {
             MainActivity.writeError( this, ex, context, "Has data connection: " + WiGLEApiManager.hasDataConnection(context) );
             status = Status.EXCEPTION;
             bundle.putString( BackgroundGuiHandler.ERROR, "ex problem: " + ex );
+        } finally {
+            if (!sent) {
+                uploadHold.close();
+            }
         }
     }
 
@@ -432,6 +461,7 @@ public class ObservationUploader extends AbstractProgressApiRequest {
         dateFormat.setTimeZone(TimeZone.getTimeZone("UTC"));
         countStats.lineCount = 0;
         countStats.rowsCapped = false;
+        countStats.firstId = null;
         final long rowCap = limitFileForUpload ? FileUtility.maxRowsPerUpload() : Long.MAX_VALUE;
         final int cursorCount = cursor.getCount();
         final int total = (!limitFileForUpload || cursorCount <= rowCap) ? cursorCount : (int) rowCap;
@@ -514,6 +544,9 @@ public class ObservationUploader extends AbstractProgressApiRequest {
                 }
 
                 countStats.lineCount++;
+                if (countStats.firstId == null) {
+                    countStats.firstId = id;
+                }
                 // ListActivity.debug("writing network: " + ssid );
 
                 // reset the buffers

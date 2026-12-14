@@ -315,7 +315,7 @@
     <string name="hide_oui">Скрыть OUI</string>
     <string name="block_mac">Заблокировать</string>
     <string name="clear_db_button">Очистить БД</string>
-    <string name="clear_db_uploading">Нельзя очистить базу данных во время выгрузки или импорта.</string>
+    <string name="db_busy">Выполняется другая операция с базой данных. Повторите попытку после её завершения.</string>
     <string name="clear_db_text">Удалить все локальные наблюдения</string>
     <string name="no_wigle_conn">Не удалось подключиться к WiGLE. Проверьте подключение и повторите попытку.</string>
     <string name="no_secure_wigle_conn">Не удалось обеспечить соединение с WiGLE. Пожалуйста, проверьте и повторите попытку.</string>

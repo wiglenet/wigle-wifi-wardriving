@@ -349,7 +349,7 @@
     <string name="hide_oui">Hide OUI</string>
     <string name="block_mac">Block</string>
     <string name="clear_db_button">Clear DB</string>
-    <string name="clear_db_uploading">Databasen kan ikkje tømmast medan ei opplasting eller import pågår.</string>
+    <string name="db_busy">Ei anna databaseoppgåve pågår. Prøv igjen når ho er ferdig.</string>
     <string name="clear_db_text">Delete all local observations</string>
     <string name="delete_db_confirm">Are you sure you want to clear your local data? You can re-download network data from WiGLE, but position and observation information will be lost.</string>
     <string name="no_wigle_conn">Unable to connect to WiGLE. Please check your connection and retry.</string>

@@ -91,6 +91,8 @@ import net.wigle.wigleandroid.background.ObservationUploader;
 import net.wigle.wigleandroid.background.UploadMigration;
 import net.wigle.wigleandroid.db.DBException;
 import net.wigle.wigleandroid.db.DatabaseHelper;
+import net.wigle.wigleandroid.db.DbSemaphore;
+import androidx.lifecycle.Observer;
 import net.wigle.wigleandroid.db.MxcDatabaseHelper;
 import net.wigle.wigleandroid.listener.BatteryLevelReceiver;
 import net.wigle.wigleandroid.listener.BluetoothReceiver;
@@ -160,7 +162,6 @@ public final class MainActivity extends AppCompatActivity implements TextToSpeec
         ServiceConnection serviceConnection;
         WigleService wigleService;
         AtomicBoolean finishing;
-        AtomicBoolean transferring;
         MediaPlayer soundPop;
         MediaPlayer soundNewPop;
         MediaPlayer soundScanning;
@@ -267,6 +268,18 @@ public final class MainActivity extends AppCompatActivity implements TextToSpeec
     private ActionBarDrawerToggle mDrawerToggle;
 
     private SharedPreferences.OnSharedPreferenceChangeListener mutedPreferenceListener;
+    private DbSemaphore.Kind lastDbWork = null;
+    // a job using the database has finished: get scanning going again if this is non-stop mode
+    private final Observer<DbSemaphore.Kind> dbWorkObserver = running -> {
+        if (lastDbWork != null && running == null) {
+            Logging.info("database work complete: " + lastDbWork);
+            if (state.observationUploader != null && !state.observationUploader.isAlive()) {
+                state.observationUploader = null;
+            }
+            scheduleScan();
+        }
+        lastDbWork = running;
+    };
 
     private static final String STATE_FRAGMENT_TAG = "StateFragmentTag";
     public static final String LIST_FRAGMENT_TAG = "ListFragmentTag";
@@ -398,7 +411,6 @@ public final class MainActivity extends AppCompatActivity implements TextToSpeec
             Logging.info("MAIN: creating new state");
             state = new State();
             state.finishing = new AtomicBoolean(false);
-            state.transferring = new AtomicBoolean(false);
             state.uiRestart = new AtomicBoolean(false);
             // setup api manager
             if (state.apiManager == null) {
@@ -520,6 +532,7 @@ public final class MainActivity extends AppCompatActivity implements TextToSpeec
         new Thread(() -> FileUtility.deleteStrayCsvs(appContext), "stray-csv-cleanup").start();
 
         UploadMigration.startIfNeeded(this, prefs, state.dbHelper, state.apiManager);
+        DbSemaphore.running().observeForever(dbWorkObserver);
 
         // show the list by default
         selectFragment(state.currentTab);
@@ -1136,6 +1149,7 @@ public final class MainActivity extends AppCompatActivity implements TextToSpeec
     @Override
     public void onDestroy() {
         Logging.info("MAIN: destroy.");
+        DbSemaphore.running().removeObserver(dbWorkObserver);
         if (mutedPreferenceListener != null) {
             getSharedPreferences(PreferenceKeys.SHARED_PREFS, Context.MODE_PRIVATE)
                     .unregisterOnSharedPreferenceChangeListener(mutedPreferenceListener);
@@ -1840,10 +1854,6 @@ public final class MainActivity extends AppCompatActivity implements TextToSpeec
         return null != state && null != state.finishing && state.finishing.get();
     }
 
-    public boolean isTransferring() {
-        return state.transferring.get();
-    }
-
     public boolean isScanning() {
         return isScanning(this);
     }
@@ -2290,11 +2300,6 @@ public final class MainActivity extends AppCompatActivity implements TextToSpeec
         registerReceiver(screenStateReceiver, filter);
     }
 
-    public void setTransferring() {
-        Logging.info("setTransferring");
-        state.transferring.set(true);
-    }
-
     public void scheduleScan() {
         state.wifiReceiver.scheduleScan();
     }
@@ -2723,16 +2728,6 @@ public final class MainActivity extends AppCompatActivity implements TextToSpeec
         setLocationUpdates(setPeriod, 0f);
     }
 
-    /**
-     * TransferListener interface
-     */
-    public void transferComplete() {
-        state.transferring.set(false);
-        Logging.info("transfer complete");
-        // start a scan to get the ball rolling again if this is non-stop mode
-        scheduleScan();
-        state.observationUploader = null;
-    }
 
     public void setLocationUI() {
         // tell list about new location
@@ -2984,11 +2979,8 @@ public final class MainActivity extends AppCompatActivity implements TextToSpeec
     public void backgroundUploadFile(){
         Logging.info( "background upload file" );
         final State state = getState();
-        setTransferring();
         state.observationUploader = new ObservationUploader(this,
-                ListFragment.lameStatic.dbHelper,
-                (json, isCache) -> { transferComplete();},
-                false, false, false);
+                ListFragment.lameStatic.dbHelper, null, false, false, false);
         try {
             state.observationUploader.startDownload(null);
         } catch (WiGLEAuthException x) {

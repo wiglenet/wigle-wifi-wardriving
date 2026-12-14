@@ -349,7 +349,7 @@
     <string name="hide_oui">Skrýt OUI</string>
     <string name="block_mac">Blokovat MAC</string>
     <string name="clear_db_button">Smazat DB</string>
-    <string name="clear_db_uploading">Databázi nelze vymazat, dokud probíhá upload nebo import.</string>
+    <string name="db_busy">Probíhá jiná úloha databáze. Zkuste to znovu po jejím dokončení.</string>
     <string name="clear_db_text">Smazat všechny lokální záznamy</string>
     <string name="delete_db_confirm">Jste si jisti, že chete smazat vaše lokální data? Můžete si je potom stáhnout z WiGLE, ale informace o poloze a objevení budou ztraceny.</string>
     <string name="no_wigle_conn">Nelze se připojit k WiGLE. Zkontrolujte připojení a zkuste to znovu.</string>

@@ -10,7 +10,7 @@ import net.wigle.wigleandroid.background.ObservationImporter;
 import net.wigle.wigleandroid.background.ObservationUploader;
 import net.wigle.wigleandroid.background.KmlWriter;
 import net.wigle.wigleandroid.db.DBException;
-import net.wigle.wigleandroid.db.UploadGuard;
+import net.wigle.wigleandroid.db.DbSemaphore;
 import net.wigle.wigleandroid.db.DatabaseHelper;
 import net.wigle.wigleandroid.model.NetworkFilterType;
 import net.wigle.wigleandroid.ui.LayoutUtil;
@@ -155,9 +155,7 @@ public final class DataFragment extends Fragment implements DialogListener {
     @Override
     public void onViewCreated(@NonNull View view, Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
-        final Button clearDbButton = view.findViewById(R.id.clear_db);
-        UploadGuard.changes().observe(getViewLifecycleOwner(),
-                changed -> clearDbButton.setEnabled(!UploadGuard.isUploadInFlight()));
+        DbSemaphore.running().observe(getViewLifecycleOwner(), running -> updateDbWorkButtons(view, running == null));
         ViewCompat.setOnApplyWindowInsetsListener(view, (v, insets) -> {
             final Insets navBars = insets.getInsets(WindowInsetsCompat.Type.navigationBars());
             //ALIBI: in landscape the nav bar (and any cutout) sits at a side edge; keep content out from under it
@@ -581,24 +579,28 @@ public final class DataFragment extends Fragment implements DialogListener {
         });
     }
 
+    /** buttons that start heavy database work: only one such job runs at a time */
+    private static final int[] DB_WORK_BUTTONS = {R.id.csv_run_export_button, R.id.csv_export_button,
+            R.id.kml_run_export_button, R.id.kml_export_button, R.id.backup_db_button,
+            R.id.export_m8b_button, R.id.clear_db,
+            // an upload sets the marker when the server responds, overwriting any change made meanwhile
+            R.id.reset_maxid_button, R.id.maxout_maxid_button};
+
+    private void updateDbWorkButtons(final View view, final boolean idle) {
+        for (final int id : DB_WORK_BUTTONS) {
+            final View button = view.findViewById(id);
+            if (null != button) {
+                button.setEnabled(idle);
+            }
+        }
+        final Activity a = getActivity();
+        final boolean hasAuthname = null != a && null != a.getSharedPreferences(PreferenceKeys.SHARED_PREFS, 0)
+                .getString(PreferenceKeys.PREF_AUTHNAME, null);
+        view.findViewById(R.id.import_observed_button).setEnabled(idle && hasAuthname);
+    }
+
     private void setupImportObservedButton( final View view ) {
         final Button importObservedButton = view.findViewById( R.id.import_observed_button );
-        SharedPreferences prefs = null;
-        Activity a = getActivity();
-        MainActivity m = MainActivity.getMainActivity();
-        if (null != a) {
-            prefs = a.getSharedPreferences(PreferenceKeys.SHARED_PREFS, 0);
-        }
-        String authname = null;
-        if (prefs != null) {
-            authname = prefs.getString(PreferenceKeys.PREF_AUTHNAME, null);
-        }
-
-        if (null == authname) {
-            importObservedButton.setEnabled(false);
-        } else if (null != m &&  m.isTransferring()) {
-                importObservedButton.setEnabled(false);
-        }
         importObservedButton.setOnClickListener(buttonView -> {
             final FragmentActivity fa = getActivity();
             if (null != fa) {
@@ -613,9 +615,6 @@ public final class DataFragment extends Fragment implements DialogListener {
 
     private void createAndStartImport() {
         final MainActivity mainActivity = MainActivity.getMainActivity(DataFragment.this);
-        if (mainActivity != null) {
-            mainActivity.setTransferring();
-        }
 
         // actually need this Activity context, for dialogs
 
@@ -628,7 +627,6 @@ public final class DataFragment extends Fragment implements DialogListener {
                         } catch (DBException dbe) {
                             Logging.warn("failed DB count update on import-observations", dbe);
                         }
-                        mainActivity.transferComplete();
                     }
                 },
                 this::refreshDataTabOnUiThread);
@@ -899,8 +897,7 @@ public final class DataFragment extends Fragment implements DialogListener {
                     final FragmentActivity fa = getActivity();
                     if (null != fa) {
                         WiGLEToast.showOverFragment(fa, R.string.error_general,
-                                fa.getString(UploadGuard.isUploadInFlight()
-                                        ? R.string.clear_db_uploading : R.string.error_general));
+                                fa.getString(DbSemaphore.isBusy() ? R.string.db_busy : R.string.error_general));
                     }
                     break;
                 }

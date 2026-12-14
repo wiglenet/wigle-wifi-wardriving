@@ -12,6 +12,7 @@ import java.util.Set;
 
 import net.wigle.wigleandroid.db.DBException;
 import net.wigle.wigleandroid.db.DatabaseHelper;
+import net.wigle.wigleandroid.db.DbSemaphore;
 import net.wigle.wigleandroid.MainActivity;
 import net.wigle.wigleandroid.model.NetworkType;
 import net.wigle.wigleandroid.util.FileAccess;
@@ -48,6 +49,14 @@ public class KmlWriter extends AbstractBackgroundTask {
 
     @Override
     protected void subRun() throws IOException {
+        try (DbSemaphore.Hold hold = tryAcquireDb(DbSemaphore.Kind.EXPORT)) {
+            if (hold != null) {
+                writeKml();
+            }
+        }
+    }
+
+    private void writeKml() throws IOException {
         final Bundle bundle = new Bundle();
 
 

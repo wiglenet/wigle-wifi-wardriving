@@ -349,7 +349,7 @@
     <string name="hide_oui">隐藏OUI</string>
     <string name="block_mac">屏蔽</string>
     <string name="clear_db_button">清除数据库</string>
-    <string name="clear_db_uploading">正在上传或导入时无法清除数据库。</string>
+    <string name="db_busy">另一项数据库任务正在进行，请在其完成后重试。</string>
     <string name="clear_db_text">删除所有本地观察文件</string>
     <string name="delete_db_confirm">你确定要清除本地数据吗? 你可以在WiGLE上重新下载网络数据, 但位置和观察信息会丢失.</string>
     <string name="no_wigle_conn">无法连接到WiGLE。请检查您的连接并重试。</string>

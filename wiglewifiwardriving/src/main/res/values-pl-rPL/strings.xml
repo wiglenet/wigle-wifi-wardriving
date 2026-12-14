@@ -349,7 +349,7 @@
     <string name="hide_oui">Ukryj OUI</string>
     <string name="block_mac">Blokuj</string>
     <string name="clear_db_button">Wyczyść bazę danych</string>
-    <string name="clear_db_uploading">Nie można wyczyścić bazy danych podczas przesyłania lub importu.</string>
+    <string name="db_busy">Trwa inne zadanie bazy danych. Spróbuj ponownie po jego zakończeniu.</string>
     <string name="clear_db_text">Usuń wszystkie lokalne obserwacje</string>
     <string name="delete_db_confirm">Na pewno chcesz usuąć lokalne dane? Informacje o sieciach możesz ponownie pobrać z WiGLE, lecz informacje o pozycjach i obserwacjach zostaną utracone.</string>
     <string name="no_wigle_conn">Nie można połączyć się z WiGLE. Sprawdź połączenie i spróbuj ponownie.</string>

@@ -17,7 +17,7 @@ import androidx.fragment.app.FragmentActivity;
 import net.wigle.wigleandroid.TokenAccess;
 import net.wigle.wigleandroid.db.DBException;
 import net.wigle.wigleandroid.db.DatabaseHelper;
-import net.wigle.wigleandroid.db.UploadGuard;
+import net.wigle.wigleandroid.db.DbSemaphore;
 import net.wigle.wigleandroid.MainActivity;
 import net.wigle.wigleandroid.R;
 import net.wigle.wigleandroid.WiGLEAuthException;
@@ -125,9 +125,22 @@ public class ObservationUploader extends AbstractProgressApiRequest {
     protected void subRun() throws WiGLEAuthException {
         try {
             if ( justWriteFile ) {
-                status = justWriteFile();
+                try (DbSemaphore.Hold hold = tryAcquireDb(DbSemaphore.Kind.EXPORT)) {
+                    if (hold != null) {
+                        status = justWriteFile();
+                    }
+                }
             } else {
-                doRun();
+                final DbSemaphore.Hold hold = tryAcquireDb(DbSemaphore.Kind.UPLOAD);
+                if (hold != null) {
+                    try {
+                        doRun(hold);
+                    } catch (final Throwable t) {
+                        // nothing was sent
+                        hold.close();
+                        throw t;
+                    }
+                }
             }
         } catch ( final InterruptedException ex ) {
             Logging.info( "file upload interrupted" );
@@ -145,7 +158,8 @@ public class ObservationUploader extends AbstractProgressApiRequest {
         }
     }
 
-    private void doRun() throws InterruptedException, WiGLEAuthException {
+    /** @param hold closed once the upload is done with, which may be after this returns */
+    private void doRun(final DbSemaphore.Hold hold) throws InterruptedException, WiGLEAuthException {
         final String username = getUsername();
         final String password = getPassword();
 
@@ -155,8 +169,9 @@ public class ObservationUploader extends AbstractProgressApiRequest {
             status = validateUserPass(username, password);
         }
         if ( status == null ) {
-            doUpload(bundle);
+            doUpload(bundle, hold);
         } else {
+            hold.close();
             // tell the gui thread
             sendBundledMessage( status.ordinal(), bundle );
         }
@@ -206,11 +221,10 @@ public class ObservationUploader extends AbstractProgressApiRequest {
      *
      * @throws InterruptedException if the upload is interrupted
      */
-    private void doUpload(final Bundle bundle )
+    private void doUpload(final Bundle bundle, final DbSemaphore.Hold uploadHold)
             throws InterruptedException {
 
-        // blocks database clears until the server responds, or we fail before sending
-        final UploadGuard.Hold uploadHold = UploadGuard.beginUpload();
+        // ALIBI: uploadHold is kept until the server responds, so no clear or second upload starts meanwhile
         boolean sent = false;
         final Object[] fileFilename = new Object[2];
         try (final OutputStream fos = FileAccess.getOutputStream( context, bundle, fileFilename )) {
@@ -266,7 +280,7 @@ public class ObservationUploader extends AbstractProgressApiRequest {
 
                     @Override
                     public void onTaskSucceeded(UploadReseponse response) {
-                        try (UploadGuard.Hold ignored = uploadHold) {
+                        try (DbSemaphore.Hold ignored = uploadHold) {
                             handleSuccess(response);
                         }
                     }
@@ -317,7 +331,7 @@ public class ObservationUploader extends AbstractProgressApiRequest {
 
                     @Override
                     public void onTaskFailed(int httpStatus, JSONObject error) {
-                        try (UploadGuard.Hold ignored = uploadHold) {
+                        try (DbSemaphore.Hold ignored = uploadHold) {
                             handleFailure(httpStatus, error);
                         }
                     }

@@ -17,6 +17,7 @@ import java.lang.String;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
+import net.wigle.wigleandroid.db.DbSemaphore;
 import net.wigle.wigleandroid.model.ConcurrentLinkedHashMap;
 import net.wigle.wigleandroid.db.DatabaseHelper;
 import net.wigle.wigleandroid.ListFragment;
@@ -828,7 +829,7 @@ public class WifiReceiver extends BroadcastReceiver {
         }
 
         // battery kill
-        if ( ! mainActivity.isTransferring() ) {
+        if ( ! DbSemaphore.isBusy() ) {
             final SharedPreferences prefs = mainActivity.getSharedPreferences( PreferenceKeys.SHARED_PREFS, 0 );
             long batteryKill = prefs.getLong(
                     PreferenceKeys.PREF_BATTERY_KILL_PERCENT, MainActivity.DEFAULT_BATTERY_KILL_PERCENT);

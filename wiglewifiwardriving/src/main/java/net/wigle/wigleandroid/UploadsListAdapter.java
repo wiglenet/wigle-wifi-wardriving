@@ -16,6 +16,7 @@ import android.view.ViewGroup;
 import android.widget.ImageButton;
 import android.widget.TextView;
 
+import net.wigle.wigleandroid.db.DbSemaphore;
 import net.wigle.wigleandroid.background.CsvDownloader;
 import net.wigle.wigleandroid.background.KmlDownloader;
 import net.wigle.wigleandroid.model.Upload;
@@ -98,6 +99,7 @@ public final class UploadsListAdapter extends AbstractListAdapter<Upload> {
             final TextView statusTv = row.findViewById(R.id.upload_status);
             String message = context.getString(R.string.csv);
             if (!userId.isEmpty() && (!isAnonymous)) {
+                boolean importsCsv = false;
                 if (upload.getDownloadedToLocal()) {
                     message += context.getString(R.string.downloaded);
                     if (upload.isCsvOnDevice()) {
@@ -130,6 +132,7 @@ public final class UploadsListAdapter extends AbstractListAdapter<Upload> {
                     }
                 } else {
                     if (completed) {
+                        importsCsv = true;
                         message += context.getString(R.string.uploaded) + context.getString(R.string.click_download);
                         ib.setImageResource(R.drawable.ic_ulstatus_nolocal);
                         ib.setOnClickListener(v -> {
@@ -174,7 +177,8 @@ public final class UploadsListAdapter extends AbstractListAdapter<Upload> {
                         ib.setOnClickListener(v -> Logging.info("not available yet - nothing to do for " + transId));
                     }
                 }
-                ib.setEnabled(!disableListButtons);
+                // ALIBI: an import would download the whole CSV, only to be refused the database
+                ib.setEnabled(!disableListButtons && !(importsCsv && DbSemaphore.isBusy()));
             } else {
                 Logging.error("no user set - no download controls to offer.");
                 ib.setVisibility(GONE);

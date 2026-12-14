@@ -47,10 +47,10 @@ import android.widget.TextView;
 import com.google.android.material.navigation.NavigationView;
 
 import net.wigle.wigleandroid.MainActivity.State;
-import net.wigle.wigleandroid.background.ApiListener;
 import net.wigle.wigleandroid.background.ObservationUploader;
 import net.wigle.wigleandroid.background.UniqueTaskExecutorService;
 import net.wigle.wigleandroid.db.DatabaseHelper;
+import net.wigle.wigleandroid.db.DbSemaphore;
 import net.wigle.wigleandroid.model.ConcurrentLinkedHashMap;
 import net.wigle.wigleandroid.model.Network;
 import net.wigle.wigleandroid.model.OUI;
@@ -64,7 +64,6 @@ import net.wigle.wigleandroid.util.Logging;
 import net.wigle.wigleandroid.util.PreferenceKeys;
 import net.wigle.wigleandroid.util.StatsUtil;
 
-import org.json.JSONObject;
 
 import java.text.NumberFormat;
 import java.util.Locale;
@@ -81,7 +80,7 @@ import static net.wigle.wigleandroid.util.PreferenceKeys.PREF_USE_FOSS_MAPS;
  * TODO: confirm that lameStatic values are being updated correctly, always.
  * @author bobzilla, arkasha
  */
-public final class ListFragment extends Fragment implements ApiListener, DialogListener {
+public final class ListFragment extends Fragment implements DialogListener {
     private static final int MENU_WAKELOCK = 12;
     private static final int MENU_SORT = 13;
     private static final int MENU_SCAN = 14;
@@ -170,6 +169,16 @@ public final class ListFragment extends Fragment implements ApiListener, DialogL
      * for the doing of things
      */
     public ExecutorService executor;
+
+    @Override
+    public void onViewCreated(@NonNull View view, Bundle savedInstanceState) {
+        super.onViewCreated(view, savedInstanceState);
+        final View uploadButton = view.findViewById(R.id.upload_button);
+        if (null != uploadButton) {
+            DbSemaphore.running().observe(getViewLifecycleOwner(),
+                    running -> uploadButton.setEnabled(running == null));
+        }
+    }
 
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
@@ -867,11 +876,6 @@ public final class ListFragment extends Fragment implements ApiListener, DialogL
     private void setupUploadButton( final View view, final SharedPreferences prefs) {
         final Button button = view.findViewById( R.id.upload_button );
         if (null != button) {
-            MainActivity m = MainActivity.getMainActivity();
-            if (null != m && m.isTransferring()) {
-                button.setEnabled(false);
-            }
-
             button.setOnClickListener(view1 -> {
                 final MainActivity main = MainActivity.getMainActivity(ListFragment.this);
                 if (main == null) {
@@ -961,30 +965,14 @@ public final class ListFragment extends Fragment implements ApiListener, DialogL
         final MainActivity main = MainActivity.getMainActivity(this);
         if (main == null) { return; }
         final State state = main.getState();
-        main.setTransferring();
         // actually need this Activity context, for dialogs
         // writeEntireDb and writeRun are both false, so PREF_DB_MARKER is used
         state.observationUploader = new ObservationUploader(main,
-                ListFragment.lameStatic.dbHelper, this, false, false, false);
+                ListFragment.lameStatic.dbHelper, null, false, false, false);
         try {
             state.observationUploader.startDownload(this);
         } catch (WiGLEAuthException waex) {
             Logging.warn("Authentication failure on run upload");
-        }
-    }
-
-    /**
-     * ApiListener interface
-     */
-    @Override
-    public void requestComplete(final JSONObject json, final boolean isCache)
-            throws WiGLEAuthException {
-        final MainActivity main = MainActivity.getMainActivity( this );
-        if (main == null) {
-            Logging.warn("No main for requestComplete");
-        }
-        else {
-            main.transferComplete();
         }
     }
 }

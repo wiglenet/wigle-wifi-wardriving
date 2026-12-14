@@ -439,6 +439,9 @@ public final class DatabaseHelper extends Thread {
      * Never reuses a still-running helper: a finishing activity would close it under a new
      * activity that had borrowed it.
      */
+    // static, since helpers are replaced when the activity is recreated
+    private static final AtomicInteger CLEAR_COUNT = new AtomicInteger(0);
+
     public static DatabaseHelper acquire(final Context context, final SharedPreferences prefs) {
         synchronized (OWNER_LOCK) {
             final DatabaseHelper helper = new DatabaseHelper(context, prefs);
@@ -2402,28 +2405,36 @@ public final class DatabaseHelper extends Thread {
     }
 
     /**
-     * @return 1 if the database was cleared, 0 on failure or if refused because an upload is in flight
+     * @return 1 if the database was cleared, 0 on failure or if refused because other database work is running
      */
     public int clearDatabase() {
-        if (!UploadGuard.tryBeginClear()) {
-            Logging.warn("upload in flight, refusing to clear database");
-            return 0;
-        }
-        final CountDownLatch completion = new CountDownLatch(1);
-        final AtomicInteger result = new AtomicInteger(0);
-        final AtomicReference<Exception> error = new AtomicReference<>();
-        try {
+        try (DbSemaphore.Hold hold = DbSemaphore.tryBegin(DbSemaphore.Kind.CLEAR)) {
+            if (hold == null) {
+                Logging.warn(DbSemaphore.current() + " running, refusing to clear database");
+                return 0;
+            }
+            final CountDownLatch completion = new CountDownLatch(1);
+            final AtomicInteger result = new AtomicInteger(0);
+            final AtomicReference<Exception> error = new AtomicReference<>();
             enqueueAndWait(DBUpdate.clearDatabase(completion, result, error));
+            return result.get();
         } catch (final DBException ex) {
             Logging.error("queued clear database failed: " + ex, ex);
             return 0;
-        } finally {
-            UploadGuard.endClear();
         }
-        return result.get();
+    }
+
+    /**
+     * @return how many times the database has been cleared in this process: lets long-running work tell if
+     * a clear happened while it wasn't holding {@link DbSemaphore}
+     */
+    public static int getClearCount() {
+        return CLEAR_COUNT.get();
     }
 
     private int applyClearDatabase() {
+        // ALIBI: counted even if it fails, since part of it may have happened
+        CLEAR_COUNT.incrementAndGet();
         boolean ok = false;
         try {
             ensureOpen();

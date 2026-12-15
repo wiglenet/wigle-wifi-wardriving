@@ -349,7 +349,7 @@
     <string name="hide_oui">OUI elrejtése</string>
     <string name="block_mac">Blokkolás</string>
     <string name="clear_db_button">Adatbázis törlése</string>
-    <string name="clear_db_uploading">Az adatbázis nem törölhető feltöltés vagy importálás közben.</string>
+    <string name="db_busy">Egy másik adatbázis-művelet fut. Próbálja újra, ha befejeződött.</string>
     <string name="clear_db_text">Összes helyi megfigyelés törlése</string>
     <string name="delete_db_confirm">Biztos, hogy törli a helyi adatokat? Újra letöltheti a hálózati adatokat a WiGLE-ről, de a pozíció- és megfigyelési információk elvesznek.</string>
     <string name="no_wigle_conn">Nem sikerült kapcsolódni a WiGLE-höz. Ellenőrizze a kapcsolatot, és próbálkozzon újra.</string>

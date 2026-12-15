@@ -352,7 +352,7 @@ KMLにエクスポート</string>
     <string name="hide_oui">OUIを非表示にする</string>
     <string name="block_mac">ブロック</string>
     <string name="clear_db_button">DBをクリア</string>
-    <string name="clear_db_uploading">アップロードまたはインポートの実行中はデータベースを消去できません。</string>
+    <string name="db_busy">別のデータベース処理を実行中です。完了してからもう一度お試しください。</string>
     <string name="clear_db_text">すべてのローカル観測を削除</string>
     <string name="delete_db_confirm">ローカルデータをクリアしてもよろしいですか？WiGLE からネットワークデータを再ダウンロードすることはできますが、位置と観測情報は失われます。</string>
     <string name="no_wigle_conn">WiGLE に接続できません。接続を確認して、再試行してください。</string>

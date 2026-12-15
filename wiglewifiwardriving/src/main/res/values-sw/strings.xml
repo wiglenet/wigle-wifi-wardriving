@@ -348,7 +348,7 @@
     <string name="hide_oui">Ficha OUI</string>
     <string name="block_mac">Zuia</string>
     <string name="clear_db_button">Ondoa DB</string>
-    <string name="clear_db_uploading">Hifadhidata haiwezi kufutwa wakati upakiaji au uletaji unaendelea.</string>
+    <string name="db_busy">Kazi nyingine ya hifadhidata inaendelea. Jaribu tena itakapokamilika.</string>
     <string name="clear_db_text">Futa uchunguzi wote wa ndani</string>
     <string name="delete_db_confirm">Je, una uhakika unataka kufuta data yako ya ndani? Unaweza kupakua tena data ya mtandao kutoka kwa WiGLE, lakini habari za viwango na uchunguzi zitapotea.</string>
     <string name="no_wigle_conn">Imeshindwa kuunganisha kwenye WiGLE. Tafadhali angalia muunganisho wako na ujaribu tena.</string>

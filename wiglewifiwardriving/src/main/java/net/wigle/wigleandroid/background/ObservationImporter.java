@@ -14,6 +14,7 @@ import com.fasterxml.jackson.core.JsonToken;
 import com.fasterxml.jackson.databind.MappingJsonFactory;
 
 import net.wigle.wigleandroid.db.DatabaseHelper;
+import net.wigle.wigleandroid.db.DbSemaphore;
 import net.wigle.wigleandroid.ListFragment;
 import net.wigle.wigleandroid.WiGLEAuthException;
 import net.wigle.wigleandroid.model.Network;
@@ -34,6 +35,8 @@ public class ObservationImporter extends AbstractProgressApiRequest {
     private Status status;
     @Nullable
     private final Runnable onImportSuccessMainThread;
+    // another job had the database: tryAcquireDb has told the user
+    private boolean refused = false;
 
     public ObservationImporter(final FragmentActivity context,
                                final DatabaseHelper dbHelper, final ApiListener listener) {
@@ -68,13 +71,17 @@ public class ObservationImporter extends AbstractProgressApiRequest {
             bundle.putString(BackgroundGuiHandler.ERROR, "ERROR: " + e + " (from " + e.getCause()+")");
         } finally {
             Logging.info("User observed download result: "+result);
-            sendBundledMessage(status.ordinal(), bundle);
+            if (!refused) {
+                // otherwise the user's already been told
+                sendBundledMessage(status.ordinal(), bundle);
+            }
         }
     }
 
     @Override
     protected String getResultString(final BufferedReader reader, final boolean preserveNewlines) throws IOException, InterruptedException {
         Bundle bundle = new Bundle();
+        DbSemaphore.Hold hold = null;
         try {
             JsonFactory f = new MappingJsonFactory();
             JsonParser jp = f.createParser(reader);
@@ -109,9 +116,19 @@ public class ObservationImporter extends AbstractProgressApiRequest {
                         break;
                     case "results":
                         if (current == JsonToken.START_ARRAY) {
+                            // ALIBI: taken only now, so the slot isn't held while waiting on the server
+                            hold = tryAcquireDb(DbSemaphore.Kind.IMPORT);
+                            if (hold == null) {
+                                refused = true;
+                                status = Status.FAIL;
+                                return status.toString();
+                            }
                             // For each of the records in the array
                             int i = 0;
                             while (jp.nextToken() != JsonToken.END_ARRAY) {
+                                if (wasInterrupted()) {
+                                    throw new InterruptedException("import observed cancelled");
+                                }
                                 String netId = jp.getValueAsString();
                                 //DEBUG: MainActivity.info(netId);
                                 final String ssid = "";
@@ -157,6 +174,9 @@ public class ObservationImporter extends AbstractProgressApiRequest {
             bundle.putString(BackgroundGuiHandler.ERROR, "ERROR: " + e + " (from " + e.getCause() + ")");
             return status.toString();
         } finally {
+            if (hold != null) {
+                hold.close();
+            }
             if (status == null) {
                 status = Status.FAIL;
             }

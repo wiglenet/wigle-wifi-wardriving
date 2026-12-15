@@ -349,7 +349,7 @@
     <string name="hide_oui">Ascundeți OUI</string>
     <string name="block_mac">Bloc</string>
     <string name="clear_db_button">Ștergeți BD</string>
-    <string name="clear_db_uploading">Baza de date nu poate fi ștearsă în timpul unei încărcări sau al unui import.</string>
+    <string name="db_busy">O altă activitate a bazei de date este în desfășurare. Încercați din nou după ce se termină.</string>
     <string name="clear_db_text">Ștergeți toate observațiile locale</string>
     <string name="delete_db_confirm">Sigur doriți să ștergeți datele locale? Puteți descărca din nou datele de rețea de pe WiGLE, dar informațiile despre poziție și observație se vor pierde.</string>
     <string name="no_wigle_conn">Nu se poate conecta la WiGLE. Vă rugăm să vă verificați conexiunea și să încercați din nou.</string>

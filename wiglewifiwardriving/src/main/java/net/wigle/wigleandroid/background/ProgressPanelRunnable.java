@@ -14,6 +14,8 @@ import androidx.fragment.app.FragmentActivity;
 
 import net.wigle.wigleandroid.ProgressPanel;
 import net.wigle.wigleandroid.R;
+import net.wigle.wigleandroid.db.DbSemaphore;
+import net.wigle.wigleandroid.ui.WiGLEToast;
 import net.wigle.wigleandroid.util.Logging;
 
 public abstract class ProgressPanelRunnable implements AlertSettable {
@@ -50,9 +52,6 @@ public abstract class ProgressPanelRunnable implements AlertSettable {
                 //ALIBI: this will get replaced as soon as the progress is set for the first time
                 progressBar.setIndeterminate(true);
 
-                //ALIBI: prevent multiple simultaneous large transfers by disabling visible buttons,
-                // setting global state to make sure they get set on show
-                //updateTransferringState(true, uploadButton, importObservedButton);
                 pp.setMessage(context.getString(R.string.status_working));
                 pp.setIndeterminate();
             } else {
@@ -128,6 +127,23 @@ public abstract class ProgressPanelRunnable implements AlertSettable {
         if (null != pp) {
             pp.setIndeterminate();
         }
+    }
+
+    /**
+     * @return a hold on the database work slot, which the caller must close; or null, after telling the
+     * user, if another job has it
+     */
+    protected final DbSemaphore.Hold tryAcquireDb(final DbSemaphore.Kind kind) {
+        final DbSemaphore.Hold hold = DbSemaphore.tryBegin(kind);
+        if (hold == null) {
+            Logging.info(getClass().getSimpleName() + ": refused, " + DbSemaphore.current() + " is running");
+            activity.runOnUiThread(() -> {
+                clearProgressDialog();
+                WiGLEToast.showOverFragment(activity, R.string.error_general,
+                        activity.getString(R.string.db_busy));
+            });
+        }
+        return hold;
     }
 
     protected abstract void onPreExecute();

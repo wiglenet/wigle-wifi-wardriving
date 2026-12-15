@@ -14,6 +14,7 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 
 import net.wigle.wigleandroid.db.DatabaseHelper;
+import net.wigle.wigleandroid.db.DbSemaphore;
 import net.wigle.wigleandroid.ListFragment;
 import net.wigle.wigleandroid.MainActivity;
 import net.wigle.wigleandroid.ProgressPanel;
@@ -135,18 +136,19 @@ public abstract class AbstractBackgroundTask extends Thread implements AlertSett
         return handler;
     }
 
-    // ALIBI: attempting to avoid context leak but just passing button instances.
-    public static void updateTransferringState(final boolean transferring, final Button uploadButton,  final Button importObservedButton) {
-        if (null != uploadButton) uploadButton.setEnabled(!transferring);
-        if (null != importObservedButton) importObservedButton.setEnabled(!transferring);
-        final MainActivity ma = MainActivity.getMainActivity();
-        if (null != ma) {
-            if (transferring) {
-                ma.setTransferring();
-            } else {
-                ma.transferComplete();
-            }
+    /**
+     * @return a hold on the database work slot, which the caller must close; or null, after telling the
+     * user, if another job has it
+     */
+    protected final DbSemaphore.Hold tryAcquireDb(final DbSemaphore.Kind kind) {
+        final DbSemaphore.Hold hold = DbSemaphore.tryBegin(kind);
+        if (hold == null) {
+            Logging.info(name + ": refused, " + DbSemaphore.current() + " is running");
+            final Bundle bundle = new Bundle();
+            bundle.putString(BackgroundGuiHandler.ERROR, context.getString(R.string.db_busy));
+            sendBundledMessage(Status.FAIL.ordinal(), bundle);
         }
+        return hold;
     }
 
     private void activateProgressPanel(final FragmentActivity context) {
@@ -154,8 +156,6 @@ public abstract class AbstractBackgroundTask extends Thread implements AlertSett
         final TextView progressLabel = context.findViewById(R.id.inline_progress_status);
         final TextView queueLabel = context.findViewById(R.id.inline_progress_queue_status);
         final ProgressBar progressBar = context.findViewById(R.id.inline_status_progress);
-        final Button importObservedButton = context.findViewById(R.id.import_observed_button);
-        final Button uploadButton = context.findViewById(R.id.upload_button);
 
         if ((null != progressLayout) && (null != progressLabel) && (null != progressBar)) {
             pp = new ProgressPanel(progressLayout, progressLabel, progressBar, queueLabel);
@@ -167,14 +167,10 @@ public abstract class AbstractBackgroundTask extends Thread implements AlertSett
                     latestTask.setInterrupted();
                 }
                 clearProgressDialog();
-                updateTransferringState(false, uploadButton, importObservedButton);
             });
             //ALIBI: this will get replaced as soon as the progress is set for the first time
             progressBar.setIndeterminate(true);
 
-            //ALIBI: prevent multiple simultaneous large transfers by disabling visible buttons,
-            // setting global state to make sure they get set on show
-            updateTransferringState(true, uploadButton, importObservedButton);
             pp.setMessage(context.getString(R.string.status_working));
             pp.setIndeterminate();
         }

@@ -28,6 +28,7 @@ import com.google.android.material.navigation.NavigationView;
 
 import net.wigle.wigleandroid.background.CsvDownloader;
 import net.wigle.wigleandroid.db.DatabaseHelper;
+import net.wigle.wigleandroid.db.DbSemaphore;
 import net.wigle.wigleandroid.model.Upload;
 import net.wigle.wigleandroid.model.api.UploadsResponse;
 import net.wigle.wigleandroid.net.AuthenticatedRequestCompletedListener;
@@ -111,6 +112,17 @@ public class UploadsFragment extends ProgressThrobberFragment {
             numberFormat.setMinimumFractionDigits(0);
             numberFormat.setMaximumFractionDigits(2);
         }
+    }
+
+    @Override
+    public void onViewCreated(@NonNull View view, Bundle savedInstanceState) {
+        super.onViewCreated(view, savedInstanceState);
+        // import buttons follow the database work slot
+        DbSemaphore.running().observe(getViewLifecycleOwner(), running -> {
+            if (null != listAdapter) {
+                listAdapter.notifyDataSetChanged();
+            }
+        });
     }
 
     @Override

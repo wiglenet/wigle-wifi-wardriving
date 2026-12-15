@@ -17,7 +17,6 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Message;
-import android.widget.Button;
 
 import androidx.annotation.NonNull;
 import androidx.core.content.FileProvider;
@@ -114,9 +113,6 @@ public class BackgroundGuiHandler extends Handler {
             // make sure we didn't lose this dialog somewhere
             try {
                 //DEBUG: Logging.info("fragment from pp: " + pp);
-                final Button importObservedButton = context.findViewById(R.id.import_observed_button);
-                final Button uploadButton = context.findViewById(R.id.upload_button);
-                AbstractBackgroundTask.updateTransferringState(false, uploadButton, importObservedButton);
                 pp.hide();
                 alertSettable.clearProgressDialog();
             } catch ( Exception ex ) {

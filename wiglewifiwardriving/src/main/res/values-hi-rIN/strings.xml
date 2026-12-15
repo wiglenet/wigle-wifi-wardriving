@@ -348,7 +348,7 @@
     <string name="hide_oui">OUI छिपाएँ</string>
     <string name="block_mac">अवरोधित करें</string>
     <string name="clear_db_button">DB साफ़ करें</string>
-    <string name="clear_db_uploading">अपलोड या आयात जारी रहने के दौरान डेटाबेस साफ़ नहीं किया जा सकता।</string>
+    <string name="db_busy">डेटाबेस का एक अन्य कार्य चल रहा है। उसके पूरा होने पर फिर से प्रयास करें।</string>
     <string name="clear_db_text">सभी स्थानीय अवलोकन हटा दें</string>
     <string name="delete_db_confirm">क्या आप वाकई अपना स्थानीय डेटा साफ़ करना चाहते हैं? आप WiGLE से नेटवर्क डेटा पुनः डाउनलोड कर सकते हैं, लेकिन स्थिति और अवलोकन जानकारी खो जाएगी.</string>
     <string name="no_wigle_conn">WiGLE से कनेक्ट करने में असमर्थ. कृपया अपना कनेक्शन जांचें और पुनः प्रयास करें.</string>

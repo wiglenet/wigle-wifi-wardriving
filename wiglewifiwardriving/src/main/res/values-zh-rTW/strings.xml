@@ -348,7 +348,7 @@
     <string name="hide_oui">隱藏OUI</string>
     <string name="block_mac">屏蔽</string>
     <string name="clear_db_button">清除資料庫</string>
-    <string name="clear_db_uploading">上傳或匯入進行中，無法清除資料庫。</string>
+    <string name="db_busy">另一項資料庫工作正在進行中，請在完成後再試一次。</string>
     <string name="clear_db_text">刪除所有本地觀察文件</string>
     <string name="delete_db_confirm">你確定要清除本地數據嗎? 你可以在WiGLE上重新下載網絡數據, 但位置和觀察信息會丟失.</string>
     <string name="no_wigle_conn">無法連接到WiGLE。請檢查您的連接並重試。</string>

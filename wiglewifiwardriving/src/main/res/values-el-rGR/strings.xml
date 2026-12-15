@@ -349,7 +349,7 @@
     <string name="hide_oui">Απόκρυψη OUI</string>
     <string name="block_mac">Αποκλεισμός</string>
     <string name="clear_db_button">Καθαρισμός Βάσης</string>
-    <string name="clear_db_uploading">Δεν είναι δυνατή η εκκαθάριση της βάσης δεδομένων όσο βρίσκεται σε εξέλιξη μεταφόρτωση ή εισαγωγή.</string>
+    <string name="db_busy">Εκτελείται άλλη εργασία βάσης δεδομένων. Δοκιμάστε ξανά όταν ολοκληρωθεί.</string>
     <string name="clear_db_text">Διαγραφή όλων των τοπικών παρατηρήσεων</string>
     <string name="delete_db_confirm">Είστε βέβαιοι ότι θέλετε να εκκαθαρίσετε τα τοπικά σας δεδομένα; Μπορείτε να κάνετε ξανά λήψη των δεδομένων δικτύου από το WiGLE, αλλά οι πληροφορίες θέσης και παρατήρησης θα χαθούν.</string>
     <string name="no_wigle_conn">Αδυναμία σύνδεσης στο WiGLE. Ελέγξτε τη σύνδεσή σας και δοκιμάστε ξανά.</string>

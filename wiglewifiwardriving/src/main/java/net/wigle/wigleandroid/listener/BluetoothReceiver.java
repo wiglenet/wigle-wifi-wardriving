@@ -31,6 +31,7 @@ import android.os.Looper;
 import android.os.ParcelUuid;
 import android.util.SparseArray;
 
+import net.wigle.wigleandroid.db.DbSemaphore;
 import net.wigle.wigleandroid.FilterMatcher;
 import net.wigle.wigleandroid.ListFragment;
 import net.wigle.wigleandroid.MainActivity;
@@ -674,7 +675,7 @@ public final class BluetoothReceiver extends BroadcastReceiver implements LeScan
                 lastScanResponseTime = Long.MIN_VALUE;
             }
             // battery kill
-            if ( ! m.isTransferring() ) {
+            if ( ! DbSemaphore.isBusy() ) {
                 long batteryKill = prefs.getLong(
                         PreferenceKeys.PREF_BATTERY_KILL_PERCENT, MainActivity.DEFAULT_BATTERY_KILL_PERCENT);
 

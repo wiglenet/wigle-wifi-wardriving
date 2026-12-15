@@ -349,7 +349,7 @@
     <string name="hide_oui">OUI 숨기기</string>
     <string name="block_mac">블록</string>
     <string name="clear_db_button">DB 지우기</string>
-    <string name="clear_db_uploading">업로드 또는 가져오기가 진행 중일 때는 데이터베이스를 지울 수 없습니다.</string>
+    <string name="db_busy">다른 데이터베이스 작업이 진행 중입니다. 작업이 끝난 후 다시 시도하세요.</string>
     <string name="clear_db_text">모든 로컬 관찰 삭제</string>
     <string name="delete_db_confirm">로컬 데이터를 지우시겠습니까? WiGLE에서 네트워크 데이터를 다시 다운로드 할 수 있지만 위치 및 관찰 정보는 손실됩니다.</string>
     <string name="no_wigle_conn">WiGle에 연결할 수 없습니다. 연결을 확인하고 다시 시도하십시오.</string>

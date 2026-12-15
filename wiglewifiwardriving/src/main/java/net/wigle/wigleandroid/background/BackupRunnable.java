@@ -8,6 +8,7 @@ import android.view.WindowManager;
 import androidx.core.content.FileProvider;
 import androidx.fragment.app.FragmentActivity;
 
+import net.wigle.wigleandroid.db.DbSemaphore;
 import net.wigle.wigleandroid.ListFragment;
 import net.wigle.wigleandroid.MainActivity;
 import net.wigle.wigleandroid.R;
@@ -32,10 +33,6 @@ public class BackupRunnable extends ProgressPanelRunnable implements Runnable, A
                 //ALIBI: Android like killing long-running tasks like this if you let the screen shut off
                 activity.getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
                 setProgressStatus(R.string.backup_preparing);
-                MainActivity ma = MainActivity.getMainActivity();
-                if (null != ma) {
-                    ma.setTransferring();
-                }
             }
         });
     }
@@ -47,9 +44,6 @@ public class BackupRunnable extends ProgressPanelRunnable implements Runnable, A
             public void run() {
                 activity.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
                 final MainActivity ma = MainActivity.getMainActivity();
-                if (null != ma) {
-                    ma.transferComplete();
-                }
                 final Context c = activity.getApplicationContext();
                 if (null != result) {
                     if (null != dbResult && dbResult.getFirst()) {
@@ -101,6 +95,14 @@ public class BackupRunnable extends ProgressPanelRunnable implements Runnable, A
 
     @Override
     public void run() {
+        try (DbSemaphore.Hold hold = tryAcquireDb(DbSemaphore.Kind.BACKUP)) {
+            if (hold != null) {
+                backup();
+            }
+        }
+    }
+
+    private void backup() {
         String result = null;
         onPreExecute();
         try {

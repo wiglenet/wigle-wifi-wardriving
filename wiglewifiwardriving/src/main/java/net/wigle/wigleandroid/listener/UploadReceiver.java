@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 
+import net.wigle.wigleandroid.db.DbSemaphore;
 import net.wigle.wigleandroid.MainActivity;
 import net.wigle.wigleandroid.util.Logging;
 
@@ -25,10 +26,10 @@ public class UploadReceiver extends BroadcastReceiver {
                 Logging.info("Received upload action");
                 MainActivity ma = MainActivity.getMainActivity();
                 if (null != ma) {
-                    if (!ma.isTransferring()) {
+                    if (!DbSemaphore.isBusy()) {
                         ma.backgroundUploadFile();
                     } else {
-                        Logging.info("ignoring upload command - transfer already in progress");
+                        Logging.info("ignoring upload command - " + DbSemaphore.current() + " running");
                     }
                 }
                 return;

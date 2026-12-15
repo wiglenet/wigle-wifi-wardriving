@@ -9,7 +9,7 @@ import net.wigle.wigleandroid.R;
 import net.wigle.wigleandroid.WiGLEAuthException;
 import net.wigle.wigleandroid.db.DBException;
 import net.wigle.wigleandroid.db.DatabaseHelper;
-import net.wigle.wigleandroid.db.UploadGuard;
+import net.wigle.wigleandroid.db.DbSemaphore;
 import net.wigle.wigleandroid.model.Network;
 import net.wigle.wigleandroid.util.LocationCsv;
 import net.wigle.wigleandroid.util.Logging;
@@ -72,14 +72,18 @@ public class CsvDownloader extends AbstractProgressApiRequest {
         sendBundledMessage( Status.DOWNLOADING.ordinal(), bundle );
 
         String result = null;
-        UploadGuard.Hold hold = null;
+        DbSemaphore.Hold hold = null;
         try {
             result = doDownload(this.connectionMethod, true);
             writeSharefile(result, outputFileName + FileUtility.GZ_EXT);
             sendBundledMessage( Status.PARSING.ordinal(), bundle );
             final File compressed = FileUtility.getCsvGzFile(context, outputFileName+FileUtility.GZ_EXT);
             if (null != compressed) {
-                hold = UploadGuard.beginUpload();
+                // ALIBI: only once downloaded: the server may take a while, and nothing's been stored yet
+                hold = tryAcquireDb(DbSemaphore.Kind.IMPORT);
+                if (hold == null) {
+                    return;
+                }
                 final Set<String> alreadyImported = previouslyImported(compressed);
                 try (BufferedReader br = new BufferedReader(new InputStreamReader(
                         new GZIPInputStream(new FileInputStream(compressed)), StandardCharsets.UTF_8))) {
@@ -92,6 +96,10 @@ public class CsvDownloader extends AbstractProgressApiRequest {
                     while((line =br.readLine())!=null)
 
                     {
+                        if (wasInterrupted()) {
+                            // ALIBI: stays in progress, so it can be retried
+                            throw new InterruptedException("CSV import cancelled: " + transid);
+                        }
                         if (!headerOneChecked) {
                             //TODO: version checks belong here
                             //DEBUG: MainActivity.info("Giving Header One a pass");

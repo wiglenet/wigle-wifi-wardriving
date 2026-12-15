@@ -5,10 +5,11 @@ import android.content.SharedPreferences;
 
 import androidx.annotation.NonNull;
 
+import net.wigle.wigleandroid.ListFragment;
 import net.wigle.wigleandroid.TokenAccess;
 import net.wigle.wigleandroid.db.DBException;
 import net.wigle.wigleandroid.db.DatabaseHelper;
-import net.wigle.wigleandroid.db.UploadGuard;
+import net.wigle.wigleandroid.db.DbSemaphore;
 import net.wigle.wigleandroid.model.Upload;
 import net.wigle.wigleandroid.model.api.UploadsResponse;
 import net.wigle.wigleandroid.net.AuthenticatedRequestCompletedListener;
@@ -30,7 +31,9 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * One-time move from tracking uploads by CSV.gz file presence to the upload table. Walks the user's
- * uploads on the server and records each one that has a local file. Files are kept unless
+ * uploads on the server, matching each to its local files, then records the matches in one write.
+ * The walk can take minutes for a long history, so {@link DbSemaphore} is only held for the write;
+ * a clear during the walk is detected and the write skipped. Files are kept unless
  * {@link #DELETE_MIGRATED_FILES} is set, in which case each goes once its row is confirmed; files the
  * server doesn't list (exports, uploads that never arrived) are always left alone.
  * Retried on the next start until a walk finishes cleanly.
@@ -50,8 +53,12 @@ public final class UploadMigration {
     private final Map<String, File> files = new HashMap<>();
     private final Set<String> pendingFiles = new HashSet<>();
     private final Set<String> seenTransIds = new HashSet<>();
+    // matched during the walk, recorded at the end
+    private final Map<String, Boolean> localOriginByTransId = new HashMap<>();
+    private final Map<String, List<String>> fileNamesByTransId = new HashMap<>();
+    private int clearCountAtStart;
     private boolean anyFailed = false;
-    private UploadGuard.Hold hold;
+    private DbSemaphore.Hold hold;
 
     private UploadMigration(final Context context, final SharedPreferences prefs,
                             final DatabaseHelper dbHelper, final WiGLEApiManager apiManager) {
@@ -88,19 +95,11 @@ public final class UploadMigration {
                 finish(false);
                 return;
             }
-            if (UploadGuard.isUploadInFlight()) {
-                Logging.info("upload migration: upload in flight, deferring");
-                finish(false);
-                return;
-            }
-            // ALIBI: a database clear midway would make the rows we add wrong
-            hold = UploadGuard.beginUpload();
+            // ALIBI: a clear during the walk would make the rows we add wrong
+            clearCountAtStart = DatabaseHelper.getClearCount();
             pendingFiles.addAll(files.keySet());
             Logging.info("upload migration: starting with " + files.size() + " files");
             fetchPage(0);
-        } catch (final InterruptedException ex) {
-            Logging.info("upload migration interrupted");
-            finish(false);
         } catch (final Exception ex) {
             Logging.error("upload migration failed to start: " + ex, ex);
             finish(false);
@@ -122,11 +121,17 @@ public final class UploadMigration {
                     if (response == null || response.getResults() == null) {
                         Logging.error("upload migration: unusable response for page " + page);
                         finish(false);
-                    } else if (migratePage(response.getResults()) && !pendingFiles.isEmpty()) {
-                        fetchPage(page + 1);
                     } else {
-                        Logging.info("upload migration: done, " + pendingFiles.size() + " files not migrated");
-                        finish(!anyFailed);
+                        final boolean more = collectPage(response.getResults());
+                        Logging.info("upload migration: page " + page + ", " + localOriginByTransId.size()
+                                + " uploads matched, " + pendingFiles.size() + " files unmatched");
+                        if (more && !pendingFiles.isEmpty()) {
+                            fetchPage(page + 1);
+                        } else {
+                            Logging.info("upload migration: walk done, " + pendingFiles.size()
+                                    + " files not migrated");
+                            recordMatches();
+                        }
                     }
                 } catch (final Exception ex) {
                     Logging.error("upload migration failed on page " + page + ": " + ex, ex);
@@ -149,12 +154,11 @@ public final class UploadMigration {
     }
 
     /**
+     * match a page of the server's uploads to local files
      * @return true if there may be more pages
      */
-    private boolean migratePage(final List<Upload> uploads) throws DBException {
+    private boolean collectPage(final List<Upload> uploads) {
         boolean anyNew = false;
-        final Map<String, Boolean> localOriginByTransId = new HashMap<>();
-        final Map<String, List<String>> fileNamesByTransId = new HashMap<>();
         for (final Upload upload : uploads) {
             final String transId = upload.getTransid();
             // ALIBI: a page with nothing new means we're off the end, even if the server repeats itself
@@ -179,13 +183,31 @@ public final class UploadMigration {
             if (!matches.isEmpty()) {
                 localOriginByTransId.put(transId, localOrigin);
                 fileNamesByTransId.put(transId, matches);
+                // tentatively: only so the walk can stop once everything's matched
+                pendingFiles.removeAll(matches);
             }
         }
-        if (localOriginByTransId.isEmpty()) {
-            return anyNew;
-        }
+        return anyNew;
+    }
 
-        final Set<String> recorded = dbHelper.recordMigratedUploads(localOriginByTransId);
+    /** record everything the walk matched, in one short hold on the database */
+    private void recordMatches() throws DBException {
+        if (localOriginByTransId.isEmpty()) {
+            finish(!anyFailed);
+            return;
+        }
+        hold = DbSemaphore.tryBegin(DbSemaphore.Kind.MIGRATION);
+        if (hold == null) {
+            Logging.info("upload migration: " + DbSemaphore.current() + " running, deferring");
+            finish(false);
+            return;
+        }
+        if (DatabaseHelper.getClearCount() != clearCountAtStart) {
+            Logging.info("upload migration: database cleared during the walk, deferring");
+            finish(false);
+            return;
+        }
+        final Set<String> recorded = currentDbHelper().recordMigratedUploads(localOriginByTransId);
 
         // a file can belong to several transids; it's only migrated once they all have rows
         final Set<String> migrated = new HashSet<>();
@@ -200,7 +222,7 @@ public final class UploadMigration {
             }
         }
         migrated.removeAll(keep);
-        pendingFiles.removeAll(migrated);
+        Logging.info("upload migration: recorded " + recorded.size() + " uploads");
         if (DELETE_MIGRATED_FILES) {
             for (final String name : migrated) {
                 final File file = files.get(name);
@@ -210,7 +232,13 @@ public final class UploadMigration {
                 }
             }
         }
-        return anyNew;
+        finish(!anyFailed);
+    }
+
+    /** the helper is replaced if the activity is recreated during the walk, shutting down the one we started with */
+    private DatabaseHelper currentDbHelper() {
+        final DatabaseHelper current = ListFragment.lameStatic == null ? null : ListFragment.lameStatic.dbHelper;
+        return current != null && !current.isShutdown() ? current : dbHelper;
     }
 
     /** the server's name for an upload is our file name, less ".gz", with a prefix */

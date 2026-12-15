@@ -348,7 +348,7 @@
     <string name="hide_oui">Ocultar OUI</string>
     <string name="block_mac">Bloquear</string>
     <string name="clear_db_button">Borrar base de datos</string>
-    <string name="clear_db_uploading">No se puede borrar la base de datos mientras hay una carga o importación en curso.</string>
+    <string name="db_busy">Hay otra tarea de base de datos en curso. Inténtalo de nuevo cuando termine.</string>
     <string name="clear_db_text">Eliminar todas las observaciones locales</string>
     <string name="delete_db_confirm">¿Está seguro de que desea borrar sus datos locales? Puede volver a descargar datos de red desde WiGLE, pero se perderá la información de posición y observación.</string>
     <string name="no_wigle_conn">No se puede conectar a WiGLE. Compruebe su conexión y vuelva a intentarlo.</string>

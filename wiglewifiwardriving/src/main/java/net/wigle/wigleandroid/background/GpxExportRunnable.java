@@ -157,10 +157,6 @@ public class GpxExportRunnable extends ProgressPanelRunnable implements Runnable
                 activity.getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
                 setProgressStatus(R.string.gpx_preparing);
                 setProgressIndeterminate();
-                final MainActivity ma = MainActivity.getMainActivity();
-                if (null != ma) {
-                    ma.setTransferring();
-                }
             }});
     }
 
@@ -176,7 +172,6 @@ public class GpxExportRunnable extends ProgressPanelRunnable implements Runnable
                     intent.putExtra(Intent.EXTRA_SUBJECT, fileName);
                     intent.setType("application/gpx");
                     if (ma != null) {
-                        ma.transferComplete();
                         final Context context = ma.getApplicationContext();
                         if (null != context) {
                             final Uri fileUri = FileProvider.getUriForFile(context,

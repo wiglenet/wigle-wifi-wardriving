@@ -13,6 +13,7 @@ import androidx.annotation.NonNull;
 import androidx.core.content.FileProvider;
 import androidx.fragment.app.FragmentActivity;
 
+import net.wigle.wigleandroid.db.DbSemaphore;
 import net.wigle.m8b.geodesy.mgrs;
 import net.wigle.m8b.geodesy.utm;
 import net.wigle.m8b.siphash.SipKey;
@@ -57,6 +58,14 @@ public class MagicEightBallRunnable extends ProgressPanelRunnable implements Run
 
     @Override
     public void run() {
+        try (DbSemaphore.Hold hold = tryAcquireDb(DbSemaphore.Kind.EXPORT)) {
+            if (hold != null) {
+                generate();
+            }
+        }
+    }
+
+    private void generate() {
         onPreExecute();
         long dbCount = 0;
         try {
@@ -222,10 +231,6 @@ public class MagicEightBallRunnable extends ProgressPanelRunnable implements Run
                 activity.getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
                 setProgressStatus(R.string.m8b_sizing);
                 setProgressIndeterminate();
-                final MainActivity ma = MainActivity.getMainActivity();
-                if (null != ma) {
-                    ma.setTransferring();
-                }
             }});
     }
 
@@ -237,10 +242,6 @@ public class MagicEightBallRunnable extends ProgressPanelRunnable implements Run
                 activity.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 
                 final MainActivity ma = MainActivity.getMainActivity();
-                if (null != ma) {
-                    ma.transferComplete();
-                }
-
                 if (null != result) { //launch task will exist with bg thread enqueued with null return
                     clearProgressDialog();
                     // fire share intent?

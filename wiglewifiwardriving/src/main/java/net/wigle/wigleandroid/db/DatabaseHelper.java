@@ -60,6 +60,7 @@ import android.database.sqlite.SQLiteDatabaseLockedException;
 import android.database.sqlite.SQLiteException;
 import android.database.sqlite.SQLiteStatement;
 import android.location.Location;
+import android.net.wifi.ScanResult;
 import android.os.Bundle;
 import android.os.CancellationSignal;
 import android.os.Handler;
@@ -98,6 +99,8 @@ public final class DatabaseHelper extends Thread {
     private SQLiteStatement updateNetworkMetadata;
     private SQLiteStatement updateNetworkType;
     private SQLiteStatement insertRoute;
+    /** null if its tables couldn't be created */
+    private volatile WifiScanWriter wifiScanWriter;
 
     public static final String NETWORK_TABLE = "network";
     private static final String NETWORK_CREATE =
@@ -324,12 +327,14 @@ public final class DatabaseHelper extends Thread {
         public final AtomicInteger result;
         public final AtomicReference<Exception> error;
         public final List<ContentValues> uploads;
+        /** the scan behind a WiFi observation, or null */
+        public final ScanResult scanResult;
 
         public DBUpdate( final Network network, final int level, final Location location, final boolean newForRun, final boolean frequencyChanged, final boolean typeMorphed ) {
-            this(network, level, location, newForRun, frequencyChanged, typeMorphed, 0);
+            this(network, level, location, newForRun, frequencyChanged, typeMorphed, 0, null);
         }
 
-        public DBUpdate( final Network network, final int level, final Location location, final boolean newForRun, final boolean frequencyChanged, final boolean typeMorphed, final int external ) {
+        public DBUpdate( final Network network, final int level, final Location location, final boolean newForRun, final boolean frequencyChanged, final boolean typeMorphed, final int external, final ScanResult scanResult ) {
             this.op = Op.OBSERVATION;
             this.network = network;
             this.level = level;
@@ -346,6 +351,7 @@ public final class DatabaseHelper extends Thread {
             this.result = null;
             this.error = null;
             this.uploads = null;
+            this.scanResult = scanResult;
         }
 
         private DBUpdate(final Op op, final Location location, final int wifiVisible,
@@ -375,6 +381,7 @@ public final class DatabaseHelper extends Thread {
             this.result = result;
             this.error = error;
             this.uploads = uploads;
+            this.scanResult = null;
         }
 
         static DBUpdate routePoint(final Location location, final int wifiVisible,
@@ -422,14 +429,17 @@ public final class DatabaseHelper extends Thread {
         public final long when; // in MS
         public final boolean frequencyChanged;
         public final boolean typeMorphed;
+        public final ScanResult scanResult;
 
-        public DBPending( final Network network, final int level, final boolean newForRun, boolean frequencyChanged, boolean typeMorphed) {
+        public DBPending( final Network network, final int level, final boolean newForRun, boolean frequencyChanged, boolean typeMorphed,
+                          final ScanResult scanResult) {
             this.network = network;
             this.level = level;
             this.newForRun = newForRun;
             this.when = System.currentTimeMillis();
             this.frequencyChanged = frequencyChanged;
             this.typeMorphed = typeMorphed;
+            this.scanResult = scanResult;
         }
     }
 
@@ -540,6 +550,11 @@ public final class DatabaseHelper extends Thread {
                 mainActivity.startActivity(errorReportIntent);
             }
         }
+    }
+
+    /** True if this database can have saved details of WiFi networks */
+    public boolean hasWifiDetails() {
+        return wifiScanWriter != null;
     }
 
     public int getQueueSize() {
@@ -751,6 +766,11 @@ public final class DatabaseHelper extends Thread {
             try {
                 db.execSQL(LOCATION_CREATE);
                 createFreshLocationObservationIndex();
+                // ALIBI: location ids restart, so existing scan details would point at unrelated rows
+                WifiScanWriter.dropTables(db);
+                if ( db.getVersion() >= 6 ) {
+                    WifiScanWriter.createTables(db);
+                }
                 // new database, reset a marker, if any
                 final Editor edit = prefs.edit();
                 edit.putLong( PreferenceKeys.PREF_DB_MARKER, 0L );
@@ -851,6 +871,15 @@ public final class DatabaseHelper extends Thread {
                 Logging.error("failed upgrading db from 4 to 5: " + ex, ex);
             }
         }
+        if ( db.getVersion() == 5) {
+            Logging.info("upgrading db from 5 to 6");
+            try {
+                WifiScanWriter.createTables(db);
+                db.setVersion(6);
+            } catch ( SQLiteException ex ) {
+                Logging.error("failed upgrading db from 5 to 6: " + ex, ex);
+            }
+        }
 
         // drop index, was never publicly released
         db.execSQL("DROP INDEX IF EXISTS type");
@@ -878,6 +907,10 @@ public final class DatabaseHelper extends Thread {
 
         insertRoute = db.compileStatement( "INSERT INTO "+ROUTE_TABLE
                 + " (run_id,wifi_visible,cell_visible,bt_visible,lat,lon,altitude,accuracy,time) VALUES (?,?,?,?,?,?,?,?,?)" );
+
+        if ( db.getVersion() >= 6 ) {
+            wifiScanWriter = new WifiScanWriter(db);
+        }
     }
 
     private void closeCompiledStatements() {
@@ -886,6 +919,14 @@ public final class DatabaseHelper extends Thread {
         updateNetwork = closeQuietly(updateNetwork);
         updateNetworkMetadata = closeQuietly(updateNetworkMetadata);
         insertRoute = closeQuietly(insertRoute);
+        if (wifiScanWriter != null) {
+            try {
+                wifiScanWriter.close();
+            } catch (final Exception ex) {
+                Logging.info("scan writer close: " + ex);
+            }
+            wifiScanWriter = null;
+        }
         updateNetworkType = closeQuietly(updateNetworkType);
     }
 
@@ -1117,7 +1158,7 @@ public final class DatabaseHelper extends Thread {
         while (queue.size() >= MAX_EXTERNAL_QUEUE && !done.get()) {
             Thread.sleep(EXTERNAL_QUEUE_WAIT_MS);
         }
-        final DBUpdate update = new DBUpdate( network, network.getLevel(), location, newForRun, false, false, 1 );
+        final DBUpdate update = new DBUpdate( network, network.getLevel(), location, newForRun, false, false, 1, null );
         queue.put(update);
     }
 
@@ -1248,7 +1289,22 @@ public final class DatabaseHelper extends Thread {
 
     public boolean addObservation( final Network network, final Location location, final boolean newForRun ) {
         try {
-            return addObservation(network, network.getLevel(), location, newForRun, false, false);
+            return addObservation(network, network.getLevel(), location, newForRun, false, false, null);
+        }
+        catch (final IllegalMonitorStateException ex) {
+            Logging.error("exception adding network: " + ex, ex);
+        }
+        return false;
+    }
+
+    /**
+     * Add an observation along with the details of the scan it came from
+     * @param scanResult what Android reported, or null to not keep the details
+     */
+    public boolean addWifiObservation( final Network network, final ScanResult scanResult, final Location location,
+                                       final boolean newForRun ) {
+        try {
+            return addObservation(network, network.getLevel(), location, newForRun, false, false, scanResult);
         }
         catch (final IllegalMonitorStateException ex) {
             Logging.error("exception adding network: " + ex, ex);
@@ -1259,7 +1315,7 @@ public final class DatabaseHelper extends Thread {
     public boolean addObservation( final Network network, final Location location, final boolean newForRun,
                                    final boolean frequencyChanged, final boolean typeMorphed  ) {
         try {
-            return addObservation(network, network.getLevel(), location, newForRun, frequencyChanged, typeMorphed);
+            return addObservation(network, network.getLevel(), location, newForRun, frequencyChanged, typeMorphed, null);
         }
         catch (final IllegalMonitorStateException ex) {
             Logging.error("exception adding network: " + ex, ex);
@@ -1268,9 +1324,10 @@ public final class DatabaseHelper extends Thread {
     }
 
     private boolean addObservation( final Network network, final int level, final Location location,
-                                    final boolean newForRun, final boolean frequencyChanged, final boolean typeMorphed ) {
+                                    final boolean newForRun, final boolean frequencyChanged, final boolean typeMorphed,
+                                    final ScanResult scanResult ) {
 
-        final DBUpdate update = new DBUpdate( network, level, location, newForRun, frequencyChanged, typeMorphed );
+        final DBUpdate update = new DBUpdate( network, level, location, newForRun, frequencyChanged, typeMorphed, 0, scanResult );
 
         // data is lost if queue is full!
         boolean added = queue.offer( update );
@@ -1306,6 +1363,7 @@ public final class DatabaseHelper extends Thread {
      */
     private void applyDrain(final List<DBUpdate> drain) throws DBException {
         boolean clearDatabase = false;
+        boolean committed = false;
         db.beginTransaction();
         try {
             final int drainSize = drain.size();
@@ -1318,9 +1376,14 @@ public final class DatabaseHelper extends Thread {
                 applyUpdate(update, drainSize);
             }
             db.setTransactionSuccessful();
+            db.endTransaction();
+            committed = true;
         } finally {
             if (db.inTransaction()) {
                 db.endTransaction();
+            }
+            if (!committed && wifiScanWriter != null) {
+                wifiScanWriter.forgetWritten();
             }
         }
         for (final DBUpdate update : drain) {
@@ -1760,8 +1823,11 @@ public final class DatabaseHelper extends Thread {
             }
             start = System.currentTimeMillis();
             // INSERT
-            insertLocationExternal.execute();
+            final long locationId = insertLocationExternal.executeInsert();
             logTime(start, "db location inserted: " + bssid + " drainSize: " + drainSize);
+            if ( update.scanResult != null && locationId != -1L && wifiScanWriter != null ) {
+                wifiScanWriter.write( locationId, bssid, update.scanResult );
+            }
             // update the count
             locationCount.incrementAndGet();
             // update the cache
@@ -1942,9 +2008,21 @@ public final class DatabaseHelper extends Thread {
      * @return was the pending observation enqueued
      */
     public boolean pendingObservation( final Network network, final boolean newForRun, final boolean frequencyChanged, final boolean typeMorphed) {
+        return pendingObservation( network, newForRun, frequencyChanged, typeMorphed, null );
+    }
+
+    /**
+     * As {@link #pendingObservation(Network, boolean, boolean, boolean)}, with the details of the scan it came from
+     */
+    public boolean pendingWifiObservation( final Network network, final ScanResult scanResult, final boolean newForRun ) {
+        return pendingObservation( network, newForRun, false, false, scanResult );
+    }
+
+    private boolean pendingObservation( final Network network, final boolean newForRun, final boolean frequencyChanged, final boolean typeMorphed,
+                                        final ScanResult scanResult ) {
         if ( lastLoc != null ) {
             // modify this to check age at some point on failure. or offer a flush method. or.. something
-            DBPending update = new DBPending( network, network.getLevel(), newForRun, frequencyChanged, typeMorphed);
+            DBPending update = new DBPending( network, network.getLevel(), newForRun, frequencyChanged, typeMorphed, scanResult);
             boolean added = pending.offer( update );
             if ( ! added ) {
                 if ( System.currentTimeMillis() - prevPendingQueueCullTime > QUEUE_CULL_TIMEOUT ) {
@@ -2038,7 +2116,7 @@ public final class DatabaseHelper extends Thread {
 
                 // throw it on the queue!
                 if ( addObservation(pend.network, pend.level, lerpLoc, pend.newForRun,
-                        pend.frequencyChanged, pend.typeMorphed) ) {
+                        pend.frequencyChanged, pend.typeMorphed, pend.scanResult) ) {
                     count++;
                 } else {
                     Logging.info( "failed to add "+pend );
@@ -2285,6 +2363,23 @@ public final class DatabaseHelper extends Thread {
         return retval;
     }
 
+    /**
+     * Set the WPS manufacturer of a WiFi network that doesn't have one, if it was saved. Not for the main thread.
+     */
+    public void loadWpsManufacturer( final Network network ) {
+        if ( network.getWpsManufacturer() != null || ! NetworkType.WIFI.equals( network.getType() ) || ! hasWifiDetails() ) {
+            return;
+        }
+        try ( Cursor cursor = query( "SELECT manufacturer FROM " + WifiScanWriter.AP_INFO_TABLE + " WHERE bssid = ?",
+                new String[]{ network.getBssid() } ) ) {
+            if ( cursor.moveToFirst() ) {
+                network.setWpsManufacturer( cursor.getString(0) );
+            }
+        } catch ( DBException ex ) {
+            Logging.warn( "unable to load WPS manufacturer: " + ex );
+        }
+    }
+
     public Cursor locationIterator( final long fromId ) throws DBException {
         checkDB();
         Logging.info( "locationIterator fromId: " + fromId );
@@ -2443,6 +2538,9 @@ public final class DatabaseHelper extends Thread {
             Logging.info( "deleting location table" );
             db.execSQL(LOCATION_DELETE);
 
+            Logging.info( "deleting wifi scan tables" );
+            WifiScanWriter.dropTables(db);
+
             Logging.info( "deleting network table" );
             db.execSQL(NETWORK_DELETE);
 
@@ -2469,6 +2567,7 @@ public final class DatabaseHelper extends Thread {
             Logging.info( "creating location table" );
             db.execSQL(LOCATION_CREATE);
             createFreshLocationObservationIndex();
+            WifiScanWriter.createTables(db);
             db.execSQL(ROUTE_CREATE);
             createRouteRunIdIndex();
             db.setTransactionSuccessful();

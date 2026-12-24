@@ -85,6 +85,7 @@ import net.wigle.wigleandroid.ui.RssiHistogramDrawable;
 import net.wigle.wigleandroid.ui.ScreenChildActivity;
 import net.wigle.wigleandroid.ui.WiGLEConfirmationDialog;
 import net.wigle.wigleandroid.ui.WiGLEToast;
+import net.wigle.wigleandroid.ui.WifiDetails;
 import net.wigle.wigleandroid.util.BluetoothUtil;
 import net.wigle.wigleandroid.util.Logging;
 import net.wigle.wigleandroid.util.PreferenceKeys;
@@ -489,6 +490,7 @@ public abstract class AbstractNetworkActivity extends ScreenChildActivity implem
             // now that the network type has decided which tool rows exist
             updateToolsInsetSpacer();
             setupQuery();
+            setupWifiDetails();
         }
     }
 
@@ -711,6 +713,46 @@ public abstract class AbstractNetworkActivity extends ScreenChildActivity implem
             }
         }, ListFragment.lameStatic.dbHelper ));
         //ListFragment.lameStatic.dbHelper.addToQueue( request );
+    }
+
+    /**
+     * Show the details saved for this network, if there are any
+     */
+    private void setupWifiDetails() {
+        final DatabaseHelper dbHelper = ListFragment.lameStatic.dbHelper;
+        if (!NetworkType.WIFI.equals(network.getType()) || dbHelper == null || !dbHelper.hasWifiDetails()) {
+            return;
+        }
+        // WeakReference so a long DB query cannot pin this Activity
+        final WeakReference<AbstractNetworkActivity> activityRef = new WeakReference<>(this);
+        PooledQueryExecutor.enqueue(new PooledQueryExecutor.Request(WifiDetails.QUERY,
+                new String[]{network.getBssid()}, new PooledQueryExecutor.ResultHandler() {
+            @Override
+            public boolean handleRow(final Cursor cursor) {
+                final AbstractNetworkActivity activity = activityRef.get();
+                if (activity != null) {
+                    final CharSequence details = WifiDetails.format(activity, cursor);
+                    final String manufacturer = cursor.getString(0);
+                    activity.runOnUiThread(() -> {
+                        if (activity.network.getWpsManufacturer() == null && manufacturer != null) {
+                            activity.network.setWpsManufacturer(manufacturer);
+                            final TextView oui = activity.findViewById(R.id.oui);
+                            oui.setText(activity.network.getOui(ListFragment.lameStatic.oui));
+                        }
+                        final TextView tv = activity.findViewById(R.id.na_wifi_details);
+                        if (tv != null && details.length() > 0) {
+                            tv.setText(details);
+                            tv.setVisibility(VISIBLE);
+                        }
+                    });
+                }
+                return false;
+            }
+
+            @Override
+            public void complete() {
+            }
+        }, dbHelper));
     }
 
     private static final class ObservationQueryHandler extends Handler {

@@ -100,7 +100,7 @@ public final class DatabaseHelper extends Thread {
     private SQLiteStatement updateNetworkType;
     private SQLiteStatement insertRoute;
     /** null if its tables couldn't be created */
-    private WifiScanWriter wifiScanWriter;
+    private volatile WifiScanWriter wifiScanWriter;
 
     public static final String NETWORK_TABLE = "network";
     private static final String NETWORK_CREATE =
@@ -550,6 +550,11 @@ public final class DatabaseHelper extends Thread {
                 mainActivity.startActivity(errorReportIntent);
             }
         }
+    }
+
+    /** True if this database can have saved details of WiFi networks */
+    public boolean hasWifiDetails() {
+        return wifiScanWriter != null;
     }
 
     public int getQueueSize() {
@@ -2356,6 +2361,23 @@ public final class DatabaseHelper extends Thread {
             }
         }
         return retval;
+    }
+
+    /**
+     * Set the WPS manufacturer of a WiFi network that doesn't have one, if it was saved. Not for the main thread.
+     */
+    public void loadWpsManufacturer( final Network network ) {
+        if ( network.getWpsManufacturer() != null || ! NetworkType.WIFI.equals( network.getType() ) || ! hasWifiDetails() ) {
+            return;
+        }
+        try ( Cursor cursor = query( "SELECT manufacturer FROM " + WifiScanWriter.AP_INFO_TABLE + " WHERE bssid = ?",
+                new String[]{ network.getBssid() } ) ) {
+            if ( cursor.moveToFirst() ) {
+                network.setWpsManufacturer( cursor.getString(0) );
+            }
+        } catch ( DBException ex ) {
+            Logging.warn( "unable to load WPS manufacturer: " + ex );
+        }
     }
 
     public Cursor locationIterator( final long fromId ) throws DBException {

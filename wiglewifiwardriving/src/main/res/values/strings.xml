@@ -477,6 +477,16 @@
     <string name="filter_item_count">(%1$d)</string>
     <string name="guess_le_address_type">Infer BLE Address Type</string>
     <string name="log_wifi_details">Save detailed WiFi information (makes the database larger)</string>
+    <string name="wifi_details_device">Device:</string>
+    <string name="wifi_details_radio">Radio:</string>
+    <string name="wifi_details_streams">%1$d streams</string>
+    <string name="wifi_details_pmf">Protected management frames:</string>
+    <string name="wifi_details_pmf_off">off</string>
+    <string name="wifi_details_pmf_capable">supported</string>
+    <string name="wifi_details_pmf_required">required</string>
+    <string name="wifi_details_multi_link">Multi-link address:</string>
+    <string name="wifi_details_mesh">Mesh:</string>
+    <string name="wifi_details_neighbors">Neighbors reported:</string>
     <string name="use_foss_maps">Use FOSS Maps (tile URL required)</string>
     <string name="foss_map_base_url">Map vector tile server style URL base</string>
     <string name="foss_map_key">Map vector base key</string>

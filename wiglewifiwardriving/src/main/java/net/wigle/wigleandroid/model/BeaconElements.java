@@ -28,7 +28,7 @@ public final class BeaconElements {
     private static final int EID_MESH_ID = 114;
     private static final int EID_VHT_CAPABILITIES = 191;
     private static final int EID_REDUCED_NEIGHBOR_REPORT = 201;
-    private static final int EID_VENDOR = 221;
+    static final int EID_VENDOR = 221;
     private static final int EID_FRAGMENT = 242;
     private static final int EID_EXTENSION = 255;
     private static final int EXT_HE_CAPABILITIES = 35;

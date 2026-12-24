@@ -28,6 +28,19 @@ public class WifiScanDetailTest {
     }
 
     @Test
+    public void readsManufacturer() {
+        final ScanResult.InformationElement other = mock(ScanResult.InformationElement.class);
+        when(other.getId()).thenReturn(221);
+        when(other.getBytes()).thenReturn(ByteBuffer.wrap(new byte[]{0, 0x50}).asReadOnlyBuffer());
+        Assert.assertNull(WifiScanDetail.readManufacturer(Collections.singletonList(other)));
+        final ScanResult.InformationElement wps = mock(ScanResult.InformationElement.class);
+        when(wps.getId()).thenReturn(221);
+        when(wps.getBytes()).thenAnswer(call -> ByteBuffer.wrap(
+                new byte[]{0, 0x50, (byte) 0xf2, 4, 0x10, 0x21, 0, 2, 'H', 'P'}).asReadOnlyBuffer());
+        Assert.assertEquals("HP", WifiScanDetail.readManufacturer(Arrays.asList(other, wps)));
+    }
+
+    @Test
     public void hashIgnoresTimestampOnly() {
         final ScanResult result = mock(ScanResult.class);
         result.SSID = "net";

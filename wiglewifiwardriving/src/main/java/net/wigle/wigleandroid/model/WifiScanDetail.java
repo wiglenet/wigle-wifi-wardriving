@@ -22,6 +22,8 @@ import java.util.List;
  * {@link Network}. A null field means this version of Android doesn't report it, or had no value.
  */
 public final class WifiScanDetail {
+    private static final int WPS_OUI_AND_TYPE = 0x0050f204;
+
     public final String ssid;
     public final String capabilities;
     public final int frequency;
@@ -109,6 +111,24 @@ public final class WifiScanDetail {
             secureHeLtf = null;
             rangingFrameProtection = null;
         }
+    }
+
+    /**
+     * Read only the WPS manufacturer: quick enough for every network in every scan
+     * @return the manufacturer, or null if there isn't one
+     */
+    @RequiresApi(Build.VERSION_CODES.R)
+    public static String readManufacturer(final List<ScanResult.InformationElement> reported) {
+        final List<ScanResult.InformationElement> wps = new ArrayList<>();
+        for (final ScanResult.InformationElement element : reported) {
+            if (element.getId() == BeaconElements.EID_VENDOR) {
+                final ByteBuffer data = element.getBytes();
+                if (data.remaining() >= 4 && data.getInt(0) == WPS_OUI_AND_TYPE) {
+                    wps.add(element);
+                }
+            }
+        }
+        return wps.isEmpty() ? null : readElements(wps).apInfo.manufacturer;
     }
 
     @RequiresApi(Build.VERSION_CODES.R)

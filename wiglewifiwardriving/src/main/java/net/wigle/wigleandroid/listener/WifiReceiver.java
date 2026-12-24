@@ -240,6 +240,7 @@ public class WifiReceiver extends BroadcastReceiver {
         boolean somethingAdded = false;
         int resultSize = 0;
 
+        final boolean logDetails = prefs.getBoolean( PreferenceKeys.PREF_LOG_WIFI_DETAILS, false );
         final boolean ssidSpeak = prefs.getBoolean( PreferenceKeys.PREF_SPEAK_SSID, false )
                 && ! mainActivity.isMuted();
 
@@ -341,7 +342,7 @@ public class WifiReceiver extends BroadcastReceiver {
                             matches = bssidDbMatcher.find();
                         }
                         if (!matches) {
-                            dbHelper.addObservation(network, location, added);
+                            dbHelper.addWifiObservation(network, logDetails ? result : null, location, added);
                         }
                         // }
                     }
@@ -353,7 +354,7 @@ public class WifiReceiver extends BroadcastReceiver {
                         matches = bssidDbMatcher.find();
                     }
                     if (!matches) {
-                        dbHelper.pendingObservation( network, added, false, false );
+                        dbHelper.pendingWifiObservation( network, logDetails ? result : null, added );
                     }
                 }
 

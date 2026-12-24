@@ -48,7 +48,7 @@ while(<$fh>) {
   $line =~ s/\s+$//sgi;
   next if $line =~ /^\s*$/si;
   # print "line: $line\n";
-  if ( $line =~ /^([\w:\/]+)\t(.*?)(?:\t\s*(.*?))?\s*$/si ) {
+  if ( $line =~ /^([\w:\/]+) *\t(.*?)(?:\t\s*(.*?))?\s*$/si ) {
     my $key = $1;
     my $val = $2;
     my $vallong = $3;

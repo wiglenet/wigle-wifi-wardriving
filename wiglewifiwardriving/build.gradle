@@ -91,6 +91,10 @@ ext {
     outputBtServiceUuidFile = layout.projectDirectory.file("src/main/assets/ble_svc_uuids.yaml")
     outputBtCharacteristicUuidFile = layout.projectDirectory.file("src/main/assets/ble_char_uuids.yaml")
     outputBtCharacteristicAppearanceFile = layout.projectDirectory.file("src/main/assets/appearance_values.yaml")
+    // Wireshark's combined vendor list (includes the IEEE registries); regenerated upstream weekly
+    ouiManufUrl = 'https://www.wireshark.org/download/automated/data/manuf'
+    ouiManufFile = layout.projectDirectory.file("etc/oui/manuf")
+    outputOuiFile = layout.projectDirectory.file("src/main/assets/oui.properties")
 }
 
 def camerax_version = "1.5.2"
@@ -242,5 +246,81 @@ tasks.register('downloadBtMemberFile') {
     downloadIfStale(outputBtCharacteristicAppearanceFile, 'https://api.bitbucket.org/2.0/repositories/bluetooth-SIG/public/src/main/assigned_numbers/core/appearance_values.yaml', 'BLE Appearance YAML')
 }
 
+
+/** Parse Wireshark's manuf file to a sorted prefix -> vendor map. Throws if the content doesn't look right. */
+ext.parseManuf = { File manuf ->
+    final int MIN_OUI_ENTRIES = 50000
+    // block size in bits -> hex digits in the lookup key
+    final Map<String, Integer> keyLengths = ['24': 6, '28': 7, '36': 9]
+    final Map<String, String> vendors = new TreeMap<>()
+    manuf.eachLine('UTF-8') { line ->
+        if (line.trim().isEmpty() || line.startsWith('#')) {
+            return
+        }
+        // address[/bits] <tab> short name <tab> full name, padded with spaces
+        final List<String> cols = line.split('\t').collect { it.trim() }
+        final String[] block = cols[0].split('/')
+        final Integer keyLength = keyLengths[block.length > 1 ? block[1] : '24']
+        final String hex = block[0].replace(':', '').toUpperCase(Locale.ROOT)
+        final String name = cols.size() > 2 && cols[2] ? cols[2] : (cols.size() > 1 ? cols[1] : '')
+        if (keyLength == null || hex.length() < keyLength || !(hex ==~ /[0-9A-F]+/) || !name) {
+            throw new GradleException("Unexpected line in OUI data: '$line'")
+        }
+        vendors[hex.substring(0, keyLength)] =
+                name.startsWith('Officially Xerox') ? 'Xerox Corporation' : name
+    }
+    if (vendors.size() < MIN_OUI_ENTRIES) {
+        throw new GradleException("OUI data has only ${vendors.size()} entries, expected at least $MIN_OUI_ENTRIES")
+    }
+    return vendors
+}
+
+tasks.register('downloadOui') {
+    description = 'Fetches the Wireshark vendor list if the cached copy is missing or over 10 days old.'
+    final File cached = ouiManufFile.asFile
+    onlyIf('cached OUI data is missing or stale') {
+        !cached.exists() || System.currentTimeMillis() - cached.lastModified() > 864000000L // 10 days in ms
+    }
+    doLast {
+        final File fetched = new File(temporaryDir, 'manuf')
+        try {
+            download.run {
+                src ouiManufUrl
+                dest fetched
+                overwrite true
+                connectTimeout 15000
+                readTimeout 60000
+            }
+            // check before replacing the good copy
+            parseManuf(fetched)
+            cached.parentFile.mkdirs()
+            java.nio.file.Files.copy(fetched.toPath(), cached.toPath(),
+                    java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+            cached.setLastModified(System.currentTimeMillis())
+        } catch (Exception e) {
+            if (!cached.exists()) {
+                throw new GradleException("Failed to fetch OUI data from $ouiManufUrl, and there is no cached copy", e)
+            }
+            logger.warn("WARNING: couldn't update OUI data, using the cached copy from ${new Date(cached.lastModified())}: ${e.message}")
+        }
+    }
+}
+
+tasks.register('generateOui') {
+    description = 'Converts the Wireshark vendor list to the oui.properties asset.'
+    dependsOn 'downloadOui'
+    inputs.file(ouiManufFile)
+    outputs.file(outputOuiFile)
+    doLast {
+        final Map<String, String> vendors = parseManuf(ouiManufFile.asFile)
+        outputOuiFile.asFile.withWriter('UTF-8') { writer ->
+            vendors.each { prefix, name -> writer.write("$prefix=${name.replace('\\', '\\\\')}\n") }
+        }
+        logger.lifecycle("Wrote ${vendors.size()} OUI entries to $outputOuiFile")
+    }
+}
+
+// unlike build, preBuild also covers assemble*, bundle*, and running from Android Studio
+preBuild.dependsOn generateOui
 
 build.dependsOn downloadFile, createMccMncDB, downloadBtMemberFile

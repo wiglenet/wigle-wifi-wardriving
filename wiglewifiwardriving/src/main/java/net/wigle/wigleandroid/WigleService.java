@@ -468,8 +468,8 @@ public final class WigleService extends Service {
                 .setCustomContentView(smallRemoteViews) //new
                 .setVisibility(VISIBILITY_PUBLIC)
                 .setOnlyAlertOnce(true) //ALIBI: prevent multiple badge notification
-                .setStyle(new Notification.DecoratedCustomViewStyle())
-                .setColorized(true);
+                .setStyle(new Notification.DecoratedCustomViewStyle());
+        //NB: setColorized no longer works reliably - inconsistent vendor application. (left to remind myself -ark)
 
         if (MainActivity.isScanning(getApplicationContext())) {
             Notification.Action pauseAction = new Notification.Action.Builder(

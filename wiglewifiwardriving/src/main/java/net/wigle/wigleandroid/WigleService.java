@@ -277,7 +277,7 @@ public final class WigleService extends Service {
                                                     final Class<? extends BroadcastReceiver> receiver) {
         final Intent intent = new Intent(context, receiver);
         intent.setAction(action);
-        return PendingIntent.getBroadcast(context, 0, intent, FLAG_IMMUTABLE | PendingIntent.FLAG_CANCEL_CURRENT);
+        return PendingIntent.getBroadcast(context, 0, intent, FLAG_IMMUTABLE | FLAG_UPDATE_CURRENT);
     }
 
     private Notification getNotification16(final String title, final Context context, final String text, final long when,

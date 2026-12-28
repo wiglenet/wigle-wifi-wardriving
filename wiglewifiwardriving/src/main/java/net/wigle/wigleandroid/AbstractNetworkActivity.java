@@ -261,6 +261,23 @@ public abstract class AbstractNetworkActivity extends ScreenChildActivity implem
     }
 
     /**
+     * @param rcois space-separated RCOIs
+     * @return one RCOI per line, with the organization each is registered to where known
+     */
+    private String describeRcois(final String rcois) {
+        final OUI oui = ListFragment.lameStatic.oui;
+        final StringBuilder result = new StringBuilder();
+        for (final String rcoi : rcois.split(" ")) {
+            if (result.length() > 0) {
+                result.append('\n');
+            }
+            final String owner = oui == null ? null : oui.getLongestMatch(rcoi);
+            result.append(owner == null ? rcoi : getString(R.string.rcoi_registered_to, rcoi, owner));
+        }
+        return result.toString();
+    }
+
+    /**
      * Called when the activity is first created.
      */
     @SuppressLint("MissingPermission")
@@ -426,7 +443,7 @@ public abstract class AbstractNetworkActivity extends ScreenChildActivity implem
             final String rcois = network.getRcoisOrBlank();
             findViewById(R.id.passpoint_row).setVisibility(rcois.isEmpty() ? GONE : VISIBLE);
             tv = findViewById(R.id.na_rcois);
-            tv.setText(rcois);
+            tv.setText(describeRcois(rcois));
 
             if (NetworkType.isGsmLike(network.getType())) { // cell net types  with advanced data
                 final MccMncRecord rec = GsmOperator.recordForOperator(bssid);

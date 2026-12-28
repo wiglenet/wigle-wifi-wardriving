@@ -439,9 +439,7 @@ public final class Network implements ClusterItem {
         }
         final String lookup = getBssid().replace(":", "").toUpperCase(Locale.ROOT);
         if (oui != null && lookup.length() >= 9) {
-            retval = oui.getOui(lookup.substring(0, 9));
-            if (retval == null) retval = oui.getOui(lookup.substring(0, 7));
-            if (retval == null) retval = oui.getOui(lookup.substring(0, 6));
+            retval = oui.getLongestMatch(lookup);
         }
         return retval == null ? "" : retval;
     }

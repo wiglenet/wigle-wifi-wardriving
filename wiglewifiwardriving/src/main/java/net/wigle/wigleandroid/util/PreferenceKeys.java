@@ -12,7 +12,6 @@ public class PreferenceKeys {
     public static final String PREF_SHOW_CURRENT = "showCurrent";
     public static final String PREF_DISPLAY_INLINE_LIST_SIGNAL_HISTOGRAMS = "displayInlineListSignalHistograms";
     public static final String PREF_BE_ANONYMOUS = "beAnonymous";
-    public static final String PREF_DONATE = "donate";
     public static final String PREF_DB_MARKER = "dbMarker";
     public static final String PREF_MAX_DB = "maxDbMarker";
     public static final String PREF_ROUTE_DB_RUN = "routeDbRun";

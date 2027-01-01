@@ -24,9 +24,11 @@ import net.wigle.wigleandroid.background.Status;
 import net.wigle.wigleandroid.model.api.ApiTokenResponse;
 import net.wigle.wigleandroid.model.api.BtSearchResponse;
 import net.wigle.wigleandroid.model.api.CellSearchResponse;
+import net.wigle.wigleandroid.model.api.MessageResponse;
 import net.wigle.wigleandroid.model.api.RankResponse;
 import net.wigle.wigleandroid.model.api.UploadReseponse;
 import net.wigle.wigleandroid.model.api.UploadsResponse;
+import net.wigle.wigleandroid.model.api.UserProfile;
 import net.wigle.wigleandroid.model.api.UserStats;
 import net.wigle.wigleandroid.model.api.WiFiSearchResponse;
 import net.wigle.wigleandroid.model.api.WiGLENews;
@@ -187,6 +189,78 @@ public class WiGLEApiManager {
                         }
                         call.cancel();
                     }
+                }
+                mainHandler.post(completedListener::onTaskCompleted);
+            }
+        });
+    }
+
+    /**
+     * Get the profile of the authenticated user, including the account-wide commercial use setting.
+     * Not cached: callers need the account's current state.
+     * @param completedListener the completion listener to call with results.
+     */
+    public void getUserProfile(@NotNull final AuthenticatedRequestCompletedListener<UserProfile,
+            JSONObject> completedListener) {
+        if (null == authedClient) {
+            completedListener.onAuthenticationRequired();
+            return;
+        }
+        final Request request = new Request.Builder()
+                .url(UrlConfig.USER_PROFILE_URL)
+                .build();
+        enqueueProfileRequest(request, UserProfile.class, "Unsuccessful WiGLE user profile request: ",
+                completedListener);
+    }
+
+    /**
+     * Set whether the authenticated user's data may be used commercially. Applies to the whole account.
+     * @param allow true to permit commercial use, false to refuse it
+     * @param completedListener the completion listener to call with results.
+     */
+    public void setAllowCommercial(final boolean allow,
+                                   @NotNull final AuthenticatedRequestCompletedListener<MessageResponse,
+            JSONObject> completedListener) {
+        if (null == authedClient) {
+            completedListener.onAuthenticationRequired();
+            return;
+        }
+        final Request request = new Request.Builder()
+                .url(UrlConfig.ALLOW_COMMERCIAL_URL)
+                .put(RequestBody.create("{\"allow\":" + allow + "}", MediaType.parse("application/json")))
+                .build();
+        enqueueProfileRequest(request, MessageResponse.class, "Unsuccessful WiGLE allow commercial request: ",
+                completedListener);
+    }
+
+    private <T> void enqueueProfileRequest(@NotNull final Request request, @NotNull final Class<T> responseClass,
+                                           @NotNull final String failureMessage,
+                                           @NotNull final AuthenticatedRequestCompletedListener<T,
+            JSONObject> completedListener) {
+        final Handler mainHandler = new Handler(Looper.getMainLooper());
+        authedClient.newCall(request).enqueue(new Callback() {
+            @Override
+            public void onFailure(@NotNull Call call, @NotNull IOException e) {
+                onCallFailure(failureMessage, e, completedListener, mainHandler, null);
+            }
+
+            @Override
+            public void onResponse(@NotNull Call call, @NotNull Response response) {
+                T result = null;
+                try (ResponseBody responseBody = response.body()) {
+                    if (response.isSuccessful() && null != responseBody) {
+                        result = new Gson().fromJson(responseBody.string(), responseClass);
+                    }
+                } catch (JsonSyntaxException | IOException e) {
+                    Logging.error(failureMessage, e);
+                }
+                if (response.code() == 401) {
+                    completedListener.onAuthenticationRequired();
+                } else if (null != result) {
+                    completedListener.onTaskSucceeded(result);
+                } else {
+                    completedListener.onTaskFailed(response.isSuccessful()
+                            ? LOCAL_FAILURE_CODE : response.code(), null);
                 }
                 mainHandler.post(completedListener::onTaskCompleted);
             }
@@ -601,13 +675,11 @@ public class WiGLEApiManager {
      * Upload a (CSV) file
      * @param filename the file name on-device to upload
      * @param fileParamName parameter name for the file
-     * @param params additional parameters ("donate" at time of implementation)
      * @param handler the callback for progress or completion
      * @param completedListener the RequestCompletedListener implementation to call on completion
      */
     public void upload(@NotNull final String filename,
                        @NotNull final String fileParamName,
-                       @NotNull final Map<String, String> params,
                        final Handler handler,
                        @NotNull final RequestCompletedListener<UploadReseponse,
             JSONObject> completedListener) {
@@ -615,12 +687,6 @@ public class WiGLEApiManager {
                 .setType(MultipartBody.FORM)
                 .addFormDataPart(fileParamName, filename,
                         RequestBody.create(new File(filename), MediaType.parse("application/octet-stream")));
-        // add params if present
-        if (!params.isEmpty()) {
-            for ( Map.Entry<String, String> entry : params.entrySet() ) {
-                builder.addFormDataPart(entry.getKey(), entry.getValue());
-            }
-        }
         MultipartBody requestBody = builder.build();
         // progress-aware requestBody
         CountingRequestBody countingBody

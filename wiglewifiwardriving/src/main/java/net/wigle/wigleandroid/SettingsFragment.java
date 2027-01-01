@@ -66,12 +66,14 @@ import com.google.android.material.textfield.TextInputEditText;
 
 import net.wigle.wigleandroid.listener.GNSSListener;
 import net.wigle.wigleandroid.model.api.ApiTokenResponse;
+import net.wigle.wigleandroid.model.api.MessageResponse;
+import net.wigle.wigleandroid.model.api.UserProfile;
+import net.wigle.wigleandroid.net.AuthenticatedRequestCompletedListener;
 import net.wigle.wigleandroid.net.RequestCompletedListener;
 import net.wigle.wigleandroid.ui.LayoutUtil;
 import net.wigle.wigleandroid.ui.PrefsBackedCheckbox;
 import net.wigle.wigleandroid.ui.WiGLEConfirmationDialog;
 import net.wigle.wigleandroid.ui.WiGLEToast;
-import net.wigle.wigleandroid.util.FileUtility;
 import net.wigle.wigleandroid.util.Logging;
 import net.wigle.wigleandroid.util.PreferenceKeys;
 import net.wigle.wigleandroid.util.SettingsUtil;
@@ -100,6 +102,8 @@ public final class SettingsFragment extends Fragment implements DialogListener {
     private static final int ANNIVERSARY_MODE_TAPS = 25;
 
     private int anniversaryTapCount = 0;
+    private int commercialAllowNetworkRequestId = 0;
+    private boolean commercialAllowUpdatePending = false;
 
     public boolean allowRefresh = false;
 
@@ -186,15 +190,7 @@ public final class SettingsFragment extends Fragment implements DialogListener {
 
             switch (dialogId) {
                 case DONATE_DIALOG: {
-                    editor.putBoolean(PreferenceKeys.PREF_DONATE, true);
-                    editor.apply();
-
-                    if (view != null) {
-                        final CheckBox donate = view.findViewById(R.id.donate);
-                        donate.setChecked(true);
-                    }
-                    // poof
-                    eraseDonate();
+                    updateCommercialSetting(true);
                     break;
                 }
                 case ANONYMOUS_DIALOG: {
@@ -243,11 +239,6 @@ public final class SettingsFragment extends Fragment implements DialogListener {
         final Activity a = getActivity();
         if (null != a) {
             final SharedPreferences prefs = a.getSharedPreferences(PreferenceKeys.SHARED_PREFS, 0);
-            // donate
-            final boolean isDonate = prefs.getBoolean(PreferenceKeys.PREF_DONATE, false);
-            if (isDonate) {
-                eraseDonate();
-            }
             super.onResume();
             Logging.info("Resume with allow: " + allowRefresh);
             if (allowRefresh) {
@@ -281,36 +272,7 @@ public final class SettingsFragment extends Fragment implements DialogListener {
         final SharedPreferences prefs = activity.getSharedPreferences(PreferenceKeys.SHARED_PREFS, 0);
         final Editor editor = prefs.edit();
 
-        // donate
-        final CheckBox donate = view.findViewById(R.id.donate);
-        final boolean isDonate = prefs.getBoolean( PreferenceKeys.PREF_DONATE, false);
-        donate.setChecked( isDonate );
-        if ( isDonate ) {
-            eraseDonate();
-        }
-        donate.setOnCheckedChangeListener((buttonView, isChecked) -> {
-            if ( isChecked == prefs.getBoolean( PreferenceKeys.PREF_DONATE, false) ) {
-                // this would cause no change, bail
-                return;
-            }
-
-            if ( isChecked ) {
-                // turn off until confirmed
-                buttonView.setChecked( false );
-                // confirm
-                final FragmentActivity a = getActivity();
-                if (null != a) {
-                    WiGLEConfirmationDialog.createConfirmation(a,
-                            getString(R.string.donate_question) + "\n\n"
-                                    + getString(R.string.donate_explain),
-                            R.id.nav_settings, DONATE_DIALOG);
-                }
-            }
-            else {
-                editor.putBoolean( PreferenceKeys.PREF_DONATE, false);
-                editor.apply();
-            }
-        });
+        setupCommercialSetting(view, prefs);
 
         final TextView scanThrottleHelp = view.findViewById(R.id.scan_throttle_help);
         boolean throttleDisabled = false;
@@ -679,7 +641,7 @@ public final class SettingsFragment extends Fragment implements DialogListener {
 
         // battery optimization status (API 23+)
         final View batteryOptRow = view.findViewById(R.id.battery_opt_row);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && batteryOptRow != null) {
+        if (batteryOptRow != null) {
             batteryOptRow.setVisibility(VISIBLE);
             final TextView batteryOptStatus = view.findViewById(R.id.battery_opt_status);
             final PowerManager pm = (PowerManager) activity.getSystemService(Context.POWER_SERVICE);
@@ -772,7 +734,7 @@ public final class SettingsFragment extends Fragment implements DialogListener {
                 final TextView register = view.findViewById(R.id.register);
 
                 //ALIBI: ActivateAcitivity.receiveDetections sets isAnonymous = false
-                if ("".equals(username) || isAnonymous) {
+                if (username.isEmpty() || isAnonymous) {
                     register.setEnabled(true);
                     register.setVisibility(VISIBLE);
                 } else {
@@ -834,12 +796,153 @@ public final class SettingsFragment extends Fragment implements DialogListener {
         }
     }
 
-    private void eraseDonate() {
+    /**
+     * Offer allow-commercial settings update for auth'd accounts
+     */
+    private void setupCommercialSetting(final View view, final SharedPreferences prefs) {
+        final CheckBox donate = view.findViewById(R.id.donate);
+        final boolean authorized = !prefs.getString(PreferenceKeys.PREF_AUTHNAME, "").isEmpty()
+                && !prefs.getString(PreferenceKeys.PREF_TOKEN, "").isEmpty();
+        if (!authorized) {
+            // drop any response still in flight for the previous account
+            commercialAllowNetworkRequestId++;
+            commercialAllowUpdatePending = false;
+            donate.setChecked(false);
+            donate.setEnabled(false);
+            donate.setVisibility(GONE);
+            return;
+        }
+        donate.setVisibility(VISIBLE);
+        donate.setEnabled(false);
+        donate.setOnClickListener(v -> {
+            if (donate.isChecked()) {
+                // turn off until confirmed
+                donate.setChecked(false);
+                final FragmentActivity a = getActivity();
+                if (null != a) {
+                    WiGLEConfirmationDialog.createConfirmation(a,
+                            getString(R.string.donate_question) + "\n\n"
+                                    + getString(R.string.donate_explain),
+                            R.id.nav_settings, DONATE_DIALOG);
+                }
+            } else {
+                updateCommercialSetting(false);
+            }
+        });
+        // ALIBI: a read racing an update could show the old value; the update will refresh the view itself
+        if (!commercialAllowUpdatePending) {
+            loadCommercialSetting();
+        }
+    }
+
+    /**
+     * get/reflect the accounts allow-commercial status
+     */
+    private void loadCommercialSetting() {
+        final MainActivity.State s = MainActivity.getStaticState();
+        if (null == s || null == s.apiManager) {
+            return;
+        }
+        final int requestId = ++commercialAllowNetworkRequestId;
+        s.apiManager.getUserProfile(new AuthenticatedRequestCompletedListener<UserProfile, JSONObject>() {
+            @Override
+            public void onTaskCompleted() { }
+
+            @Override
+            public void onTaskSucceeded(UserProfile response) {
+                if (null == response.getUserid()) {
+                    // not a profile: leave the setting disabled rather than guess at its value
+                    Logging.error("User profile response had no user");
+                    return;
+                }
+                onCommercialResponse(requestId, () -> showCommercialSetting(response.isCommercialAllowed(), true));
+            }
+
+            @Override
+            public void onTaskFailed(int status, JSONObject error) {
+                Logging.error("Unable to load commercial use setting: " + status);
+            }
+
+            @Override
+            public void onAuthenticationRequired() {
+                Logging.error("Unable to load commercial use setting: not authorized");
+            }
+        });
+    }
+
+    /**
+     * set the allow-commercial setting for the account on the server
+     * @param allow allow commercial usage of data contributed by this user
+     */
+    private void updateCommercialSetting(final boolean allow) {
+        final MainActivity.State s = MainActivity.getStaticState();
+        if (null == s || null == s.apiManager) {
+            showCommercialSetting(!allow, true);
+            return;
+        }
+        final int requestId = ++commercialAllowNetworkRequestId;
+        commercialAllowUpdatePending = true;
+        showCommercialSetting(allow, false);
+        s.apiManager.setAllowCommercial(allow, new AuthenticatedRequestCompletedListener<MessageResponse, JSONObject>() {
+            @Override
+            public void onTaskCompleted() { }
+
+            @Override
+            public void onTaskSucceeded(MessageResponse response) {
+                if (!response.isSuccess()) {
+                    Logging.error("Commercial use setting refused: " + response.getMessage());
+                    fail(R.string.status_fail);
+                    return;
+                }
+                onCommercialResponse(requestId, () -> {
+                    commercialAllowUpdatePending = false;
+                    showCommercialSetting(allow, true);
+                });
+            }
+
+            @Override
+            public void onTaskFailed(int status, JSONObject error) {
+                Logging.error("Unable to update commercial use setting: " + status);
+                fail(R.string.status_fail);
+            }
+
+            @Override
+            public void onAuthenticationRequired() {
+                Logging.error("Unable to update commercial use setting: not authorized");
+                fail(R.string.status_login_fail);
+            }
+
+            private void fail(final int messageId) {
+                onCommercialResponse(requestId, () -> {
+                    commercialAllowUpdatePending = false;
+                    showCommercialSetting(!allow, true);
+                    final FragmentActivity a = getActivity();
+                    if (null != a) {
+                        WiGLEToast.showOverFragment(a, R.string.error_general,
+                                a.getString(R.string.donate) + "\n\n" + a.getString(messageId));
+                    }
+                    // ALIBI: a timed-out update may still have been applied, so check with the server
+                    loadCommercialSetting();
+                });
+            }
+        });
+    }
+
+    /** run on the UI thread, unless a newer request or a change of account has superseded this one */
+    private void onCommercialResponse(final int requestId, final Runnable action) {
+        new Handler(Looper.getMainLooper()).post(() -> {
+            if (requestId == commercialAllowNetworkRequestId) {
+                action.run();
+            }
+        });
+    }
+
+    private void showCommercialSetting(final boolean allowed, final boolean enabled) {
         final View view = getView();
         if (view != null) {
             final CheckBox donate = view.findViewById(R.id.donate);
-            donate.setEnabled(false);
-            donate.setVisibility(GONE);
+            donate.setChecked(allowed);
+            donate.setEnabled(enabled);
         }
     }
 

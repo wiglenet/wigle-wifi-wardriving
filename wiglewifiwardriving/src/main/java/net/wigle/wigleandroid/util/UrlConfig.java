@@ -22,6 +22,8 @@ public class UrlConfig {
     // api token auth
     public static final String UPLOADS_STATS_URL = API_HOST+"/api/v2/file/transactions";
     public static final String USER_STATS_URL = API_HOST+"/api/v2/stats/user";
+    public static final String USER_PROFILE_URL = API_HOST+"/api/v2/profile/user";
+    public static final String ALLOW_COMMERCIAL_URL = API_HOST+"/api/v2/profile/allowCommercial";
     public static final String OBSERVED_URL = API_HOST+"/api/v2/network/mine";
     public static final String KML_TRANSID_URL_STEM = API_HOST+"/api/v2/file/kml/";
     public static final String SEARCH_WIFI_URL = API_HOST+"/api/v2/network/search";

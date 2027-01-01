@@ -56,10 +56,8 @@ import java.text.FieldPosition;
 import java.text.NumberFormat;
 import java.text.SimpleDateFormat;
 import java.util.Date;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.TimeZone;
 import java.util.stream.Collectors;
 
@@ -234,12 +232,7 @@ public class ObservationUploader extends AbstractProgressApiRequest {
             ObservationUploader.CountStats countStats = new ObservationUploader.CountStats();
             long maxId = writeFile( fos, bundle, countStats );
 
-            final Map<String,String> params = new HashMap<>();
-
             final SharedPreferences prefs = context.getSharedPreferences( PreferenceKeys.SHARED_PREFS, 0);
-            if ( prefs.getBoolean(PreferenceKeys.PREF_DONATE, false) ) {
-                params.put("donate","on");
-            }
             final boolean beAnonymous = prefs.getBoolean(PreferenceKeys.PREF_BE_ANONYMOUS, false);
             final String authName = prefs.getString(PreferenceKeys.PREF_AUTHNAME, null);
             if (!beAnonymous && null == authName) {
@@ -272,7 +265,7 @@ public class ObservationUploader extends AbstractProgressApiRequest {
 
             final MainActivity.State s = MainActivity.getStaticState();
             if (null != s) {
-                s.apiManager.upload(absolutePath, "file", params, getHandler(), new RequestCompletedListener<UploadReseponse, JSONObject>() {
+                s.apiManager.upload(absolutePath, "file", getHandler(), new RequestCompletedListener<UploadReseponse, JSONObject>() {
                     @Override
                     public void onTaskCompleted() {
                         //TODO: any GUI items that need to take place here?
@@ -320,7 +313,6 @@ public class ObservationUploader extends AbstractProgressApiRequest {
                             } else {
                                 Logging.warn("empty transIds on successful upload.");
                             }
-                            //TODO: eventually learn about server-side donate=Y here
                         } else {
                             intent.setAction(UPLOAD_FAILED_INTENT);
                             status = Status.FAIL;

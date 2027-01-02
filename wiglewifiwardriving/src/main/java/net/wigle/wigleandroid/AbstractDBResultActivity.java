@@ -340,6 +340,7 @@ public abstract class AbstractDBResultActivity extends ProgressThrobberActivity 
                             resultList.clear();
                             for (final String bssid : top.values()) {
                                 final Network network = ListFragment.lameStatic.dbHelper.getNetwork(bssid);
+                                ListFragment.lameStatic.dbHelper.loadWpsManufacturer(network);
                                 resultList.add(network);
                                 if (null != network.getLatLng()) {
                                     final LatLng point =

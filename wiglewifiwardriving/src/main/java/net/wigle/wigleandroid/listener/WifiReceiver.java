@@ -24,6 +24,7 @@ import net.wigle.wigleandroid.ListFragment;
 import net.wigle.wigleandroid.MainActivity;
 import net.wigle.wigleandroid.model.LatLng;
 import net.wigle.wigleandroid.model.Network;
+import net.wigle.wigleandroid.model.WifiScanDetail;
 import net.wigle.wigleandroid.ui.NetworkListUtil;
 import net.wigle.wigleandroid.ui.SetNetworkListAdapter;
 import net.wigle.wigleandroid.FilterMatcher;
@@ -241,6 +242,7 @@ public class WifiReceiver extends BroadcastReceiver {
         boolean somethingAdded = false;
         int resultSize = 0;
 
+        final boolean logDetails = prefs.getBoolean( PreferenceKeys.PREF_LOG_WIFI_DETAILS, false );
         final boolean ssidSpeak = prefs.getBoolean( PreferenceKeys.PREF_SPEAK_SSID, false )
                 && ! mainActivity.isMuted();
 
@@ -280,6 +282,14 @@ public class WifiReceiver extends BroadcastReceiver {
                 else {
                     // cache hit, just set the level
                     network.setLevel( result.level );
+                }
+                // not only when first seen, since access points don't always send it
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && network.getWpsManufacturer() == null) {
+                    try {
+                        network.setWpsManufacturer(WifiScanDetail.readManufacturer(result.getInformationElements()));
+                    } catch (RuntimeException ex) {
+                        Logging.warn("Failed to read WPS manufacturer: " + ex);
+                    }
                 }
                 MainActivity.recordRssiSample(network.getBssid(), result.level);
 
@@ -342,7 +352,7 @@ public class WifiReceiver extends BroadcastReceiver {
                             matches = bssidDbMatcher.find();
                         }
                         if (!matches) {
-                            dbHelper.addObservation(network, location, added);
+                            dbHelper.addWifiObservation(network, logDetails ? result : null, location, added);
                         }
                         // }
                     }
@@ -354,7 +364,7 @@ public class WifiReceiver extends BroadcastReceiver {
                         matches = bssidDbMatcher.find();
                     }
                     if (!matches) {
-                        dbHelper.pendingObservation( network, added, false, false );
+                        dbHelper.pendingWifiObservation( network, logDetails ? result : null, added );
                     }
                 }
 

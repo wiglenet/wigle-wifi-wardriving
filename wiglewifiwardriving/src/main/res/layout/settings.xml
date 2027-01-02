@@ -513,6 +513,12 @@
         android:layout_width="fill_parent"
         android:layout_height="wrap_content"
         android:text="@string/guess_le_address_type" />
+
+    <CheckBox android:id="@+id/log_wifi_details"
+        android:layout_width="fill_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/log_wifi_details" />
+
     <LinearLayout
         android:orientation="horizontal"
         android:layout_width="fill_parent"

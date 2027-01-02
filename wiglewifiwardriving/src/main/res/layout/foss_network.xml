@@ -292,6 +292,16 @@
                     android:layout_height="wrap_content"
                     android:text="@string/end_survey"/>
             </RelativeLayout>
+            <TextView
+                android:id="@+id/na_wifi_details"
+                android:layout_width="fill_parent"
+                android:layout_height="wrap_content"
+                android:layout_below="@+id/survey"
+                android:paddingHorizontal="2dp"
+                android:paddingBottom="2dp"
+                android:textIsSelectable="true"
+                android:visibility="gone"
+                tools:visibility="visible" />
             <RelativeLayout
                 android:id="@+id/cell_info"
                 android:layout_width="match_parent"

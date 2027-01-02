@@ -58,10 +58,17 @@ public final class Network implements ClusterItem {
 
     private Integer bleAddressType = null;
 
+    private String wpsManufacturer;
+
     private boolean passpoint;
 
     private String detail;
     private final long constructionTime = System.currentTimeMillis(); // again
+
+    /** what WPS manufacturers start with when they name the chip or firmware, not who made the device */
+    private static final List<String> WPS_COMPONENT_MAKERS = Arrays.asList("atheros", "broadcom", "celeno",
+            "intel", "mediatek", "mtk", "openwrt", "qualcomm", "quantenna", "ralink", "rdkcentral", "realtek",
+            "wifi", "www.lede-project");
 
     private static final String BAR_STRING = " | ";
     public static final String WPA3_CAP = "[WPA3";
@@ -430,6 +437,9 @@ public final class Network implements ClusterItem {
         return geoPoint;
     }
 
+    /**
+     * get the name of whoever made this device: what it says of itself, if anything, or else by its address
+     */
     public String getOui(final OUI oui) {
         String retval = "";
         if (NetworkType.BLE.equals(type)) {
@@ -437,13 +447,39 @@ public final class Network implements ClusterItem {
                 return bleMfgr;
             }
         }
+        if (wpsManufacturer != null && !isComponentMaker(wpsManufacturer)) {
+            return wpsManufacturer;
+        }
         final String lookup = getBssid().replace(":", "").toUpperCase(Locale.ROOT);
         if (oui != null && lookup.length() >= 9) {
             retval = oui.getOui(lookup.substring(0, 9));
             if (retval == null) retval = oui.getOui(lookup.substring(0, 7));
             if (retval == null) retval = oui.getOui(lookup.substring(0, 6));
         }
+        if (wpsManufacturer != null && (retval == null || retval.isEmpty())) {
+            return wpsManufacturer;
+        }
         return retval == null ? "" : retval;
+    }
+
+    private static boolean isComponentMaker(final String manufacturer) {
+        final String lower = manufacturer.toLowerCase(Locale.ROOT);
+        for (final String maker : WPS_COMPONENT_MAKERS) {
+            // whole words only: Intelbras isn't Intel
+            if (lower.startsWith(maker) && (lower.length() == maker.length()
+                    || !Character.isLetterOrDigit(lower.charAt(maker.length())))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public String getWpsManufacturer() {
+        return wpsManufacturer;
+    }
+
+    public void setWpsManufacturer(final String wpsManufacturer) {
+        this.wpsManufacturer = wpsManufacturer;
     }
 
     public List<String> getBleServiceUuids() {

@@ -59,6 +59,7 @@ public class PreferenceKeys {
     public static final String PREF_NET_LOC_TIMEOUT = "networkLocationTimeout";
     public static final String PREF_START_AT_BOOT = "startAtBoot";
     public static final String PREF_LOG_ROUTES = "logRoutes";
+    public static final String PREF_LOG_WIFI_DETAILS = "logWifiDetails";
     public static final String PREF_DAYNIGHT_MODE = "dayNightMode";
     public static final String PREF_ALERT_ADDRS = "alertOnAddresses";
     public static final String PREF_ALERT_BLE_MFGR_IDS = "alertOnBleMfgrId";

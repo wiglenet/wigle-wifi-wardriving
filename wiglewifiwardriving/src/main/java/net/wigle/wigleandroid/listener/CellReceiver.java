@@ -21,11 +21,14 @@ import android.telephony.CellSignalStrengthCdma;
 import android.telephony.CellSignalStrengthGsm;
 import android.telephony.CellSignalStrengthLte;
 import android.telephony.CellSignalStrengthWcdma;
+import android.telephony.SubscriptionInfo;
+import android.telephony.SubscriptionManager;
 import android.telephony.TelephonyManager;
 import android.telephony.cdma.CdmaCellLocation;
 import android.telephony.gsm.GsmCellLocation;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.RequiresApi;
 
 import net.wigle.wigleandroid.FilterMatcher;
 import net.wigle.wigleandroid.ListFragment;
@@ -44,6 +47,7 @@ import net.wigle.wigleandroid.util.Logging;
 import net.wigle.wigleandroid.util.PreferenceKeys;
 import net.wigle.wigleandroid.util.ScanUtil;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -165,24 +169,17 @@ public class CellReceiver {
         }
         final Location loc = location;
         final Context ctx = mainActivity;
+
+        final Set<String> scanCells = new HashSet<>();
         cellExecutor.execute(() -> collectRawCellData(ctx, raw -> mainHandler.post(() -> {
             if (mainActivity == null || mainActivity.isFinishing()) {
                 return;
             }
-            Map<String, Network> cellNetworks = processCellData(raw, loc);
-            if (cellNetworks == null) {
-                cellNetworks = Collections.emptyMap();
-            }
-            final int newCellForRun = cellNetworks.size();
-            if (loc == null && newCellForRun > 0) {
-                ListFragment.lameStatic.pendingCellCount = Math.min(25,
-                        ListFragment.lameStatic.pendingCellCount + newCellForRun);
-            } else if (loc != null) {
-                ListFragment.lameStatic.pendingCellCount = 0;
-            }
+            final Map<String, Network> cellNetworks = processCellData(raw, loc);
+            scanCells.addAll(cellNetworks.keySet());
             ListFragment.lameStatic.runCells = runCells.size();
             ListFragment.lameStatic.newCells = dbHelper.getNewCellCount();
-            ListFragment.lameStatic.currCells = cellNetworks.size();
+            ListFragment.lameStatic.currCells = scanCells.size();
             ListFragment.lameStatic.currNets = ListFragment.lameStatic.currWifi + ListFragment.lameStatic.currCells;
             final boolean showCurrent = prefs.getBoolean(PreferenceKeys.PREF_SHOW_CURRENT, true);
             if (showCurrent && listAdapter != null) {
@@ -199,15 +196,15 @@ public class CellReceiver {
         })));
     }
 
+    // NB Called once per SIM on Q+ (to get all the cells)
     private interface RawCellCallback {
         void onRaw(RawCellData raw);
     }
 
     /**
      * Binder-call — do not perform on the main thread. On Q+ this requests a modem
-     * refresh; older APIs (and request failures) read the cached {@code getAllCellInfo}.
+     * refresh for each active SIM; older APIs (and request failures) read the cached {@code getAllCellInfo}.
      */
-    @SuppressLint("MissingPermission")
     private void collectRawCellData(final Context context, final RawCellCallback callback) {
         if (context == null) {
             callback.onRaw(emptyRaw());
@@ -219,30 +216,59 @@ public class CellReceiver {
             return;
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            try {
-                tele.requestCellInfoUpdate(cellExecutor, new TelephonyManager.CellInfoCallback() {
-                    @Override
-                    public void onCellInfo(@NonNull final List<CellInfo> cellInfo) {
-                        callback.onRaw(snapshotRaw(tele, cellInfo, null));
-                    }
-
-                    @Override
-                    public void onError(final int errorCode, final Throwable detail) {
-                        Logging.warn("requestCellInfoUpdate error " + errorCode
-                                + (detail != null ? ": " + detail : ""));
-                        callback.onRaw(readCachedCellData(tele));
-                    }
-                });
-                return;
-            } catch (final SecurityException sex) {
-                Logging.warn("unable to scan cells due to permission issue: ", sex);
-                callback.onRaw(emptyRaw());
-                return;
-            } catch (final Exception ex) {
-                Logging.warn("requestCellInfoUpdate failed, using cache: ", ex);
+            // requestCellInfoUpdate only covers one subscription, unlike getAllCellInfo
+            for (final TelephonyManager sim : getSimManagers(context, tele)) {
+                requestCellUpdate(sim, callback);
             }
+        } else {
+            callback.onRaw(readCachedCellData(tele));
         }
-        callback.onRaw(readCachedCellData(tele));
+    }
+
+    @RequiresApi(Build.VERSION_CODES.Q)
+    @SuppressLint("MissingPermission")
+    private void requestCellUpdate(final TelephonyManager sim, final RawCellCallback callback) {
+        try {
+            sim.requestCellInfoUpdate(cellExecutor, new TelephonyManager.CellInfoCallback() {
+                @Override
+                public void onCellInfo(@NonNull final List<CellInfo> cellInfo) {
+                    callback.onRaw(snapshotRaw(sim, cellInfo, null));
+                }
+
+                @Override
+                public void onError(final int errorCode, final Throwable detail) {
+                    Logging.warn("requestCellInfoUpdate error " + errorCode
+                            + (detail != null ? ": " + detail : ""));
+                    callback.onRaw(readCachedCellData(sim));
+                }
+            });
+        } catch (final Exception ex) {
+            Logging.warn("requestCellInfoUpdate failed, using cache: ", ex);
+            callback.onRaw(readCachedCellData(sim));
+        }
+    }
+
+    /**
+     * @return a TelephonyManager for each active SIM, or just the default one if they can't be listed
+     */
+    @SuppressLint("MissingPermission")
+    private static List<TelephonyManager> getSimManagers(final Context context, final TelephonyManager tele) {
+        final List<TelephonyManager> sims = new ArrayList<>();
+        try {
+            final SubscriptionManager subscriptions =
+                    (SubscriptionManager) context.getSystemService(Context.TELEPHONY_SUBSCRIPTION_SERVICE);
+            final List<SubscriptionInfo> active =
+                    subscriptions == null ? null : subscriptions.getActiveSubscriptionInfoList();
+            if (active != null) {
+                for (final SubscriptionInfo info : active) {
+                    sims.add(tele.createForSubscriptionId(info.getSubscriptionId()));
+                }
+            }
+        } catch (final Exception ex) {
+            // needs READ_PHONE_STATE, which can be denied
+            Logging.warn("unable to list SIMs, using the default: " + ex);
+        }
+        return sims.isEmpty() ? Collections.singletonList(tele) : sims;
     }
 
     private static RawCellData emptyRaw() {

@@ -129,7 +129,6 @@ public final class ListFragment extends Fragment implements DialogListener {
         public int currWifi;
         public int currCells;
         public int currBt;
-        public int pendingCellCount;
         public int preQueueSize;
         public long dbNets;
         public long dbLocs;

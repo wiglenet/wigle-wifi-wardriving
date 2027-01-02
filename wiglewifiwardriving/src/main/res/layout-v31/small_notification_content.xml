@@ -14,7 +14,7 @@
         android:paddingTop="1dp"
         android:textSize="17sp"
         style="@style/TextAppearance.Compat.Notification.Title"
-        android:textColor="#000"/>
+        android:textColor="@color/notification_fg"/>
     <LinearLayout
         android:id="@+id/notif_nets"
         android:layout_width="match_parent"
@@ -46,7 +46,7 @@
                 android:textSize="14sp"
                 android:paddingVertical="2dp"
                 style="@style/TextAppearance.Compat.Notification.Line2"
-                android:textColor="#000"/>
+                android:textColor="@color/notification_fg"/>
         </LinearLayout>
 
         <LinearLayout
@@ -69,7 +69,7 @@
                 android:textSize="14sp"
                 android:paddingVertical="2dp"
                 style="@style/TextAppearance.Compat.Notification.Line2"
-                android:textColor="#000"/>
+                android:textColor="@color/notification_fg"/>
         </LinearLayout>
         <LinearLayout
             android:layout_width="0dp"
@@ -91,7 +91,7 @@
                 android:textSize="14sp"
                 android:paddingVertical="2dp"
                 style="@style/TextAppearance.Compat.Notification.Line2"
-                android:textColor="#000"/>
+                android:textColor="@color/notification_fg"/>
         </LinearLayout>
         <LinearLayout
             android:layout_width="0dp"
@@ -114,7 +114,7 @@
                 android:textSize="14sp"
                 android:paddingVertical="2dp"
                 style="@style/TextAppearance.Compat.Notification.Line2"
-                android:textColor="#000"/>
+                android:textColor="@color/notification_fg"/>
         </LinearLayout>
     </LinearLayout>
 </RelativeLayout>

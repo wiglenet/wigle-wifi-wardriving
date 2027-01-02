@@ -5,6 +5,7 @@ import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
+import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -20,6 +21,8 @@ import android.widget.RemoteViews;
 import androidx.annotation.RequiresApi;
 import androidx.core.app.NotificationCompat;
 
+import net.wigle.wigleandroid.listener.ScanControlReceiver;
+import net.wigle.wigleandroid.listener.UploadReceiver;
 import net.wigle.wigleandroid.ui.UINumberFormat;
 import net.wigle.wigleandroid.util.Logging;
 import net.wigle.wigleandroid.util.PreferenceKeys;
@@ -45,7 +48,6 @@ public final class WigleService extends Service {
     private GuardThread guardThread;
     private final AtomicBoolean done = new AtomicBoolean( false );
     private Bitmap largeIcon = null;
-    private RemoteViews smallRemoteViews;
 
     // Binder given to clients
     private final IBinder wigleServiceBinder = new WigleServiceBinder(this);
@@ -140,7 +142,6 @@ public final class WigleService extends Service {
 
         setupNotification();
 
-        // don't use guard thread
         guardThread = new GuardThread();
         guardThread.start();
         super.onCreate();
@@ -159,32 +160,6 @@ public final class WigleService extends Service {
     public void onLowMemory() {
         super.onLowMemory();
         Logging.info( "service: onLowMemory" );
-    }
-
-    //This is the old onStart method that will be called on the pre-2.0
-    //platform.  On 2.0 or later we override onStartCommand() so this
-    //method will not be called.
-    @SuppressWarnings("deprecation")
-    @Override
-    public void onStart( Intent intent, int startId ) {
-        Logging.info( "service: onStart" );
-        handleCommand( intent );
-        setupNotification();
-    }
-
-    @Override
-    public int onStartCommand( Intent intent, int flags, int startId ) {
-        Logging.info( "service: onStartCommand" );
-        handleCommand( intent );
-        setupNotification();
-        // We want this service to continue running until it is explicitly
-        // stopped, so return sticky.
-        return Service.START_STICKY;
-    }
-
-    private void handleCommand( Intent intent ) {
-        Logging.info( "service: handleCommand: intent: " + intent );
-        setupNotification();
     }
 
     private void shutdownNotification() {
@@ -238,30 +213,14 @@ public final class WigleService extends Service {
                 if (!MainActivity.isScanning(context)) {
                     text = context.getString(R.string.list_scanning_off) + " " + text;
                 }
-                if (largeIcon == null) {
-                    largeIcon = BitmapFactory.decodeResource(getResources(), R.drawable.wiglewifi);
-                }
-
-                final Intent pauseSharedIntent = new Intent();
-                pauseSharedIntent.setAction(PAUSE_INTENT);
-                pauseSharedIntent.setClass(getApplicationContext(), net.wigle.wigleandroid.listener.ScanControlReceiver.class);
-
-                final MainActivity ma = MainActivity.getMainActivity();
                 Notification notification = null;
 
-                if (null == ma) {
+                if (null == MainActivity.getMainActivity()) {
                     Logging.info("MainActivity is null");
                 } else {
-                    final PendingIntent pauseIntent = PendingIntent.getBroadcast(MainActivity.getMainActivity(), 0, pauseSharedIntent, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_CANCEL_CURRENT);
-                    final Intent scanSharedIntent = new Intent();
-                    scanSharedIntent.setAction(SCAN_INTENT);
-                    scanSharedIntent.setClass(getApplicationContext(), net.wigle.wigleandroid.listener.ScanControlReceiver.class);
-                    final PendingIntent scanIntent = PendingIntent.getBroadcast(MainActivity.getMainActivity(), 0, scanSharedIntent, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_CANCEL_CURRENT);
-
-                    final Intent uploadSharedIntent = new Intent();
-                    uploadSharedIntent.setAction(UPLOAD_INTENT);
-                    uploadSharedIntent.setClass(getApplicationContext(), net.wigle.wigleandroid.listener.UploadReceiver.class);
-                    final PendingIntent uploadIntent = PendingIntent.getBroadcast(MainActivity.getMainActivity(), 0, uploadSharedIntent, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_CANCEL_CURRENT);
+                    final PendingIntent pauseIntent = getBroadcastIntent(context, PAUSE_INTENT, ScanControlReceiver.class);
+                    final PendingIntent scanIntent = getBroadcastIntent(context, SCAN_INTENT, ScanControlReceiver.class);
+                    final PendingIntent uploadIntent = getBroadcastIntent(context, UPLOAD_INTENT, UploadReceiver.class);
                     if (SDK_INT >= 31) {
                         notification = getNotification31(title, context, text,
                                 ListFragment.lameStatic.newWifi, ListFragment.lameStatic.runNets,
@@ -314,11 +273,21 @@ public final class WigleService extends Service {
         return isForeground;
     }
 
+    private static PendingIntent getBroadcastIntent(final Context context, final String action,
+                                                    final Class<? extends BroadcastReceiver> receiver) {
+        final Intent intent = new Intent(context, receiver);
+        intent.setAction(action);
+        return PendingIntent.getBroadcast(context, 0, intent, FLAG_IMMUTABLE | FLAG_UPDATE_CURRENT);
+    }
+
     private Notification getNotification16(final String title, final Context context, final String text, final long when,
                                             final PendingIntent contentIntent,
                                             final PendingIntent pauseIntent,
                                             final PendingIntent scanIntent,
                                             final PendingIntent uploadIntent) {
+        if (largeIcon == null) {
+            largeIcon = BitmapFactory.decodeResource(getResources(), R.drawable.wiglewifi);
+        }
         @SuppressWarnings("deprecation") final NotificationCompat.Builder builder =
                 new NotificationCompat.Builder(context);
         builder.setContentIntent(contentIntent);
@@ -355,64 +324,26 @@ public final class WigleService extends Service {
                                            final long when, final PendingIntent contentIntent,
                                            final PendingIntent pauseIntent, final PendingIntent scanIntent,
                                            final PendingIntent uploadIntent) {
-        // new notification channel
-        if (SDK_INT >= Build.VERSION_CODES.O) {
-            final NotificationManager notificationManager =
-                    (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
-            if (notificationManager == null) return null;
-            final NotificationChannel channel = new NotificationChannel(NOTIFICATION_CHANNEL_ID,
-                    title, NotificationManager.IMPORTANCE_DEFAULT);
-            channel.setSound(null, null); // turns off notification sound
-            channel.setLockscreenVisibility(VISIBILITY_PUBLIC);
-            notificationManager.createNotificationChannel(channel);
+        if (!createNotificationChannel(title)) return null;
 
-            this.smallRemoteViews = new RemoteViews(this.getApplicationContext().getPackageName(),R.layout.small_notification_content);
-            smallRemoteViews.setTextViewText(R.id.wifi_new_notif_sm, UINumberFormat.counterFormat(newWiFi));
-            smallRemoteViews.setTextViewText(R.id.cell_new_notif_sm, UINumberFormat.counterFormat(newCell));
-            smallRemoteViews.setTextViewText(R.id.bt_new_notif_sm, UINumberFormat.counterFormat(newBt));
-            smallRemoteViews.setTextViewText(R.id.dist_notif_sm, distStringShort);
+        final Notification.Builder builder = new Notification.Builder(context, NOTIFICATION_CHANNEL_ID);
+        builder.setContentIntent(contentIntent)
+                .setNumber((int) ListFragment.lameStatic.newNets)
+                .setTicker(title)
+                .setContentTitle(title)
+                .setContentText(text)
+                .setWhen(when)
+                .setSmallIcon(R.drawable.ic_w_logo_simple_mono)
+                .setOngoing(true)
+                .setCategory("SERVICE")
+                .setVisibility(VISIBILITY_PUBLIC)
+                .setCustomContentView(getSmallRemoteViews(newWiFi, newCell, newBt, distStringShort))
+                .setStyle(new Notification.DecoratedCustomViewStyle())
+                .setColorized(true)
+                .setOnlyAlertOnce(true); //ALIBI: prevent multiple badge notification
 
-            final Notification.Builder builder = new Notification.Builder(context, NOTIFICATION_CHANNEL_ID);
-            builder.setContentIntent(contentIntent);
-            builder.setNumber((int) ListFragment.lameStatic.newNets);
-            builder.setTicker(title);
-            builder.setContentTitle(title);
-            builder.setTicker(title);
-            builder.setContentTitle(title);
-            builder.setContentText(text);
-            builder.setWhen(when);
-            builder.setSmallIcon(R.drawable.ic_w_logo_simple_mono);
-            builder.setOngoing(true);
-            builder.setCategory("SERVICE");
-            builder.setVisibility(VISIBILITY_PUBLIC);
-            builder.setCustomContentView(smallRemoteViews);
-            builder.setStyle(new Notification.DecoratedCustomViewStyle());
-            builder.setColorized(true);
-            builder.setOnlyAlertOnce(true); //ALIBI: prevent multiple badge notification
-
-            //TODO: figure out how to update notification actions on exec, then we can show relevant
-            if (MainActivity.isScanning(getApplicationContext())) {
-                Notification.Action pauseAction = new Notification.Action.Builder(
-                        Icon.createWithResource(this, android.R.drawable.ic_media_pause),
-                        "Pause", pauseIntent)
-                        .build();
-                builder.addAction(pauseAction);
-            } else {
-                Notification.Action scanAction = new Notification.Action.Builder(
-                        Icon.createWithResource(this, android.R.drawable.ic_media_play),
-                        "Scan", scanIntent)
-                        .build();
-                builder.addAction(scanAction);
-            }
-            Notification.Action ulAction = new Notification.Action.Builder(
-                    Icon.createWithResource(this, android.R.drawable.ic_menu_upload),
-                    "Upload", uploadIntent)
-                    .build();
-            builder.addAction(ulAction);
-
-            return builder.build();
-        }
-        return null;
+        addActions(builder, pauseIntent, scanIntent, uploadIntent);
+        return builder.build();
     }
 
     @RequiresApi(Build.VERSION_CODES.S)
@@ -425,20 +356,9 @@ public final class WigleService extends Service {
                                            final long when, final PendingIntent contentIntent,
                                            final PendingIntent pauseIntent, final PendingIntent scanIntent,
                                            final PendingIntent uploadIntent) {
-        final NotificationManager notificationManager =
-                (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
-        if (notificationManager == null) {
-            Logging.info( "notificationManager is null" );
-            return null;
-        }
+        if (!createNotificationChannel(title)) return null;
 
-        final NotificationChannel channel = new NotificationChannel(NOTIFICATION_CHANNEL_ID,
-                title, NotificationManager.IMPORTANCE_DEFAULT);
-        channel.setSound(null, null); // turns off notification sound
-        channel.setLockscreenVisibility(VISIBILITY_PUBLIC);
-        notificationManager.createNotificationChannel(channel);
-
-        RemoteViews bigRemoteViews = new RemoteViews(this.getApplicationContext().getPackageName(), R.layout.big_notification_content);
+        final RemoteViews bigRemoteViews = new RemoteViews(this.getApplicationContext().getPackageName(), R.layout.big_notification_content);
         bigRemoteViews.setTextViewText(R.id.wifi_new_notif, UINumberFormat.counterFormat(newWiFi));
         bigRemoteViews.setTextViewText(R.id.wifi_total_notif, UINumberFormat.counterFormat(runTotalWiFi));
         bigRemoteViews.setTextViewText(R.id.cell_new_notif, UINumberFormat.counterFormat(newCell));
@@ -447,12 +367,6 @@ public final class WigleService extends Service {
         bigRemoteViews.setTextViewText(R.id.bt_total_notif, UINumberFormat.counterFormat(runTotalBt));
         bigRemoteViews.setTextViewText(R.id.dist_notif,distString);
         bigRemoteViews.setTextViewText(R.id.db_total_notif, countFormat.format(dbNets));
-
-        this.smallRemoteViews = new RemoteViews(this.getApplicationContext().getPackageName(),R.layout.small_notification_content);
-        smallRemoteViews.setTextViewText(R.id.wifi_new_notif_sm, UINumberFormat.counterFormat(newWiFi));
-        smallRemoteViews.setTextViewText(R.id.cell_new_notif_sm, UINumberFormat.counterFormat(newCell));
-        smallRemoteViews.setTextViewText(R.id.bt_new_notif_sm, UINumberFormat.counterFormat(newBt));
-        smallRemoteViews.setTextViewText(R.id.dist_notif_sm, distStringShort);
 
         final Notification.Builder builder = new Notification.Builder(context, NOTIFICATION_CHANNEL_ID);
         builder.setContentIntent(contentIntent)
@@ -465,32 +379,60 @@ public final class WigleService extends Service {
                 .setCategory("SERVICE")
                 .setSubText(status) //new
                 .setCustomBigContentView(bigRemoteViews) //new
-                .setCustomContentView(smallRemoteViews) //new
+                .setCustomContentView(getSmallRemoteViews(newWiFi, newCell, newBt, distStringShort)) //new
                 .setVisibility(VISIBILITY_PUBLIC)
                 .setOnlyAlertOnce(true) //ALIBI: prevent multiple badge notification
-                .setStyle(new Notification.DecoratedCustomViewStyle())
-                .setColorized(true);
+                .setStyle(new Notification.DecoratedCustomViewStyle());
+        //NB: setColorized no longer works reliably - inconsistent vendor application. (left to remind myself -ark)
 
-        if (MainActivity.isScanning(getApplicationContext())) {
-            Notification.Action pauseAction = new Notification.Action.Builder(
-                    Icon.createWithResource(this, android.R.drawable.ic_media_pause),
-                    "Pause", pauseIntent)
-                    .build();
-            builder.addAction(pauseAction);
-        } else {
-            Notification.Action scanAction = new Notification.Action.Builder(
-                    Icon.createWithResource(this, android.R.drawable.ic_media_play),
-                    "Scan", scanIntent)
-                    .build();
-            builder.addAction(scanAction);
-        }
-        Notification.Action ulAction = new Notification.Action.Builder(
-                Icon.createWithResource(this, android.R.drawable.ic_menu_upload),
-                "Upload", uploadIntent)
-                .build();
-        builder.addAction(ulAction);
-
+        addActions(builder, pauseIntent, scanIntent, uploadIntent);
         return builder.build();
     }
 
+    /**
+     * Create (or no-op update) the notification channel.
+     * @return false if the notification manager is unavailable
+     */
+    @RequiresApi(Build.VERSION_CODES.O)
+    private boolean createNotificationChannel(final String title) {
+        final NotificationManager notificationManager =
+                (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+        if (notificationManager == null) {
+            Logging.info( "notificationManager is null" );
+            return false;
+        }
+        final NotificationChannel channel = new NotificationChannel(NOTIFICATION_CHANNEL_ID,
+                title, NotificationManager.IMPORTANCE_DEFAULT);
+        channel.setSound(null, null); // turns off notification sound
+        channel.setLockscreenVisibility(VISIBILITY_PUBLIC);
+        notificationManager.createNotificationChannel(channel);
+        return true;
+    }
+
+    private RemoteViews getSmallRemoteViews(final long newWiFi, final long newCell, final long newBt,
+                                            final String distStringShort) {
+        final RemoteViews smallRemoteViews = new RemoteViews(getApplicationContext().getPackageName(), R.layout.small_notification_content);
+        smallRemoteViews.setTextViewText(R.id.wifi_new_notif_sm, UINumberFormat.counterFormat(newWiFi));
+        smallRemoteViews.setTextViewText(R.id.cell_new_notif_sm, UINumberFormat.counterFormat(newCell));
+        smallRemoteViews.setTextViewText(R.id.bt_new_notif_sm, UINumberFormat.counterFormat(newBt));
+        smallRemoteViews.setTextViewText(R.id.dist_notif_sm, distStringShort);
+        return smallRemoteViews;
+    }
+
+    @RequiresApi(Build.VERSION_CODES.O)
+    private void addActions(final Notification.Builder builder, final PendingIntent pauseIntent,
+                            final PendingIntent scanIntent, final PendingIntent uploadIntent) {
+        //TODO: figure out how to update notification actions on exec, then we can show relevant
+        if (MainActivity.isScanning(getApplicationContext())) {
+            builder.addAction(buildAction(android.R.drawable.ic_media_pause, "Pause", pauseIntent));
+        } else {
+            builder.addAction(buildAction(android.R.drawable.ic_media_play, "Scan", scanIntent));
+        }
+        builder.addAction(buildAction(android.R.drawable.ic_menu_upload, "Upload", uploadIntent));
+    }
+
+    @RequiresApi(Build.VERSION_CODES.O)
+    private Notification.Action buildAction(final int iconId, final String label, final PendingIntent intent) {
+        return new Notification.Action.Builder(Icon.createWithResource(this, iconId), label, intent).build();
+    }
 }

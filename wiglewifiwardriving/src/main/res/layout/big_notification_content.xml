@@ -43,7 +43,7 @@
                 android:paddingHorizontal="4dp"
                 android:textStyle="bold"
                 style="@style/TextAppearance.Compat.Notification.Line2"
-                android:textColor="#000"
+                android:textColor="@color/notification_fg"
                 android:textSize="16sp"
                 android:paddingTop="1dp"
                 android:paddingBottom="2dp" />
@@ -53,7 +53,7 @@
                 android:layout_height="wrap_content"
                 android:paddingHorizontal="4dp"
                 style="@style/TextAppearance.Compat.Notification.Line2"
-                android:textColor="#000"
+                android:textColor="@color/notification_fg"
                 android:textSize="16sp"
                 android:paddingVertical="2dp"/>
         </LinearLayout>
@@ -77,7 +77,7 @@
                 android:paddingHorizontal="4dp"
                 android:textStyle="bold"
                 style="@style/TextAppearance.Compat.Notification.Line2"
-                android:textColor="#000"
+                android:textColor="@color/notification_fg"
                 android:textSize="16sp"
                 android:paddingTop="1dp"
                 android:paddingBottom="2dp" />
@@ -87,7 +87,7 @@
                 android:layout_height="wrap_content"
                 android:paddingHorizontal="4dp"
                 style="@style/TextAppearance.Compat.Notification.Line2"
-                android:textColor="#000"
+                android:textColor="@color/notification_fg"
                 android:textSize="16sp"
                 android:paddingVertical="2dp" />
         </LinearLayout>
@@ -111,7 +111,7 @@
                 android:paddingHorizontal="4dp"
                 android:textStyle="bold"
                 style="@style/TextAppearance.Compat.Notification.Line2"
-                android:textColor="#000"
+                android:textColor="@color/notification_fg"
                 android:textSize="16sp"
                 android:paddingTop="1dp"
                 android:paddingBottom="2dp"/>
@@ -121,7 +121,7 @@
                 android:layout_height="wrap_content"
                 android:paddingHorizontal="4dp"
                 style="@style/TextAppearance.Compat.Notification.Line2"
-                android:textColor="#000"
+                android:textColor="@color/notification_fg"
                 android:textSize="16sp"
                 android:paddingVertical="2dp"/>
         </LinearLayout>
@@ -161,7 +161,7 @@
                 android:layout_marginTop="11dp"
                 android:paddingHorizontal="4dp"
                 style="@style/TextAppearance.Compat.Notification.Line2"
-                android:textColor="#000"
+                android:textColor="@color/notification_fg"
                 android:textStyle="bold"
                 android:textSize="14sp"/>
         </LinearLayout>
@@ -189,7 +189,7 @@
                 android:layout_marginTop="11dp"
                 android:paddingHorizontal="2dp"
                 style="@style/TextAppearance.Compat.Notification.Line2"
-                android:textColor="#000"
+                android:textColor="@color/notification_fg"
                 android:textStyle="bold"
                 android:textSize="14sp"/>
         </LinearLayout>

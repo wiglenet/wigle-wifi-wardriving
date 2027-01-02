@@ -100,7 +100,10 @@
     <CheckBox android:id="@+id/donate"
         android:layout_width="fill_parent"
         android:layout_height="wrap_content"
-        android:text="@string/donate" />
+        android:enabled="false"
+        android:saveEnabled="false"
+        android:text="@string/donate"
+        android:visibility="gone" />
 
     <LinearLayout
         android:orientation="horizontal"

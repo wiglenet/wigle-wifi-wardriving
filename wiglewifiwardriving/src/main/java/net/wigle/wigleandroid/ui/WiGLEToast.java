@@ -45,10 +45,9 @@ public class WiGLEToast {
                 text.setText(messageString);
 
                 Toast toast = new Toast(context.getApplicationContext()); // https://stackoverflow.com/questions/57082435/memory-leaks-while-showing-toast-from-other-class
-                //ALIBI: logs errors in Toast, but works
+                toast.setView(layout);
                 toast.setGravity(Gravity.CENTER_VERTICAL, 0, 0);
                 toast.setDuration(toastLength);
-                toast.setView(layout);
                 toast.show();
             } else {
                 Logging.info("toast disabled because 7.1.x bombs: " + messageString);

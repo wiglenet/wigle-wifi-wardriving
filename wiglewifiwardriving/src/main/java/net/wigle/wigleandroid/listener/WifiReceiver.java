@@ -60,7 +60,6 @@ public class WifiReceiver extends BroadcastReceiver {
     private final SsidSpeaker ssidSpeaker;
 
     private Handler wifiTimer;
-    private long scanRequestTime = Long.MIN_VALUE;
     private long lastScanResponseTime = Long.MIN_VALUE;
     private long lastWifiUnjamTime = 0;
     private long lastSaveLocationTime = 0;
@@ -137,6 +136,7 @@ public class WifiReceiver extends BroadcastReceiver {
     @SuppressWarnings("ConstantConditions")
     @Override
     public void onReceive( final Context context, final Intent intent ) {
+        final boolean wigleInitiatedScan = scanInFlight;
         scanInFlight = false;
         final long now = System.currentTimeMillis();
         lastScanResponseTime = now;
@@ -147,6 +147,9 @@ public class WifiReceiver extends BroadcastReceiver {
         if (intent != null && !intent.getBooleanExtra(WifiManager.EXTRA_RESULTS_UPDATED, true)) {
             Logging.debug("wifi receive: results not updated, skipping getScanResults");
             return;
+        }
+        if (wigleInitiatedScan) { // check whether this scan was initiated by us before calculating scan duration
+            ListFragment.lameStatic.currWifiScanDurMs = now - lastStartScanAttemptMs;
         }
         // final long start = now;
         final WifiManager wifiManager = (WifiManager) mainActivity.getApplicationContext().getSystemService(Context.WIFI_SERVICE);
@@ -181,13 +184,11 @@ public class WifiReceiver extends BroadcastReceiver {
     private void processScanResults(final List<ScanResult> results, final long now) {
         Logging.debug("wifi receive, results: " + (results == null ? null : results.size()));
 
-        long nonstopScanRequestTime = Long.MIN_VALUE;
         final SharedPreferences prefs = mainActivity.getSharedPreferences( PreferenceKeys.SHARED_PREFS, 0 );
         final long period = getScanPeriod();
         if ( period == 0 ) {
             // treat as "continuous", so request scan in here
             doWifiScan();
-            nonstopScanRequestTime = now;
         } else if (isNextScanOverdue(period)) {
             // results took longer than the period, so the timer tick that wanted the next scan
             // was skipped as in-flight. Start it now instead of waiting out another tick.
@@ -397,14 +398,12 @@ public class WifiReceiver extends BroadcastReceiver {
             mainActivity.interruptSpeak();
         }
 
-        final long effectiveScanRequestTime = scanRequestTime <= 0 ? now : scanRequestTime;
         // setting statics for shared access
         ListFragment.lameStatic.currWifi = resultSize;
         ListFragment.lameStatic.currNets = resultSize + ListFragment.lameStatic.currCells; //TODO: outdated? (1/2)
         ListFragment.lameStatic.runNets = runNetworks.size();
         ListFragment.lameStatic.newNets = newNetCount;
         ListFragment.lameStatic.newWifi = newWifiCount;
-        ListFragment.lameStatic.currWifiScanDurMs = (now - effectiveScanRequestTime);
         ListFragment.lameStatic.preQueueSize = preQueueSize;
         ListFragment.lameStatic.dbNets = dbHelper.getNetworkCount();
         ListFragment.lameStatic.dbLocs = dbHelper.getLocationCount();
@@ -412,13 +411,8 @@ public class WifiReceiver extends BroadcastReceiver {
         NetworkListUtil.sort(prefs, listAdapter);
         mainActivity.setNetCountUI();
 
-        if (scanRequestTime <= 0) {
-            scanRequestTime = now;
-        }
-
         mainActivity.setScanStatusUI(ListFragment.lameStatic.currNets, ListFragment.lameStatic.currWifiScanDurMs);
         mainActivity.setDBQueue(preQueueSize);
-        scanRequestTime = nonstopScanRequestTime;
 
         if (somethingAdded && ssidSpeak) {
             ssidSpeaker.speak();
@@ -601,9 +595,6 @@ public class WifiReceiver extends BroadcastReceiver {
                     if ( ! mainActivity.isFinishing() ) {
                         // info( "timer start scan" );
                         doWifiScan();
-                        if ( scanRequestTime <= 0 ) {
-                            scanRequestTime = System.currentTimeMillis();
-                        }
                         long period = getScanPeriod();
                         // check if set to "continuous"
                         if ( period == 0L ) {
@@ -629,9 +620,6 @@ public class WifiReceiver extends BroadcastReceiver {
                 Logging.info( "start first wifi scan");
                 // starts scan, sends event when done
                 final boolean scanOK = doWifiScan();
-                if ( scanRequestTime <= 0 ) {
-                    scanRequestTime = System.currentTimeMillis();
-                }
                 Logging.info( "startup finished. wifi scanOK: " + scanOK );
             }
         }
@@ -817,8 +805,6 @@ public class WifiReceiver extends BroadcastReceiver {
             mainActivity.setNetCountUI();
             mainActivity.setLocationUI();
             mainActivity.setScanStatusUI(mainActivity.getString(R.string.list_scanning_off));
-            // keep the scan times from getting huge
-            scanRequestTime = System.currentTimeMillis();
             // reset this
             lastScanResponseTime = Long.MIN_VALUE;
             lastStartScanAttemptMs = Long.MIN_VALUE;

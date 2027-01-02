@@ -2,7 +2,9 @@ package net.wigle.wigleandroid.model;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Locale;
 
 import android.annotation.SuppressLint;
@@ -20,6 +22,7 @@ import net.wigle.wigleandroid.util.Logging;
  */
 @SuppressLint("UseSparseArrays")
 public final class Network implements ClusterItem {
+    private static final int MAX_RCOI_OWNER_LENGTH = 28;
 
     public static final List<Integer> wiFi24GHzChannelNumbers = Arrays.asList(1, 2, 3, 4, 5,
             6, 7, 8, 9, 10, 11, 12, 13, 14);
@@ -439,11 +442,38 @@ public final class Network implements ClusterItem {
         }
         final String lookup = getBssid().replace(":", "").toUpperCase(Locale.ROOT);
         if (oui != null && lookup.length() >= 9) {
-            retval = oui.getOui(lookup.substring(0, 9));
-            if (retval == null) retval = oui.getOui(lookup.substring(0, 7));
-            if (retval == null) retval = oui.getOui(lookup.substring(0, 6));
+            retval = oui.getLongestMatch(lookup);
         }
         return retval == null ? "" : retval;
+    }
+
+    /**
+     * @return RCOIs for display: a line per organization they're registered to, with its name (shortened
+     * if long) where known. Blank if there are no RCOIs.
+     */
+    public String describeRcois(final OUI oui) {
+        final Map<String, String> rcoisByOwner = new LinkedHashMap<>();
+        for (final String rcoi : getRcoisOrBlank().split(" ")) {
+            final String owner = oui == null ? null : oui.getLongestMatch(rcoi);
+            final String key = owner == null ? "" : owner;
+            final String existing = rcoisByOwner.get(key);
+            rcoisByOwner.put(key, existing == null ? rcoi : existing + " " + rcoi);
+        }
+        final StringBuilder result = new StringBuilder();
+        for (final Map.Entry<String, String> entry : rcoisByOwner.entrySet()) {
+            if (result.length() > 0) {
+                result.append('\n');
+            }
+            result.append(entry.getValue());
+            String owner = entry.getKey();
+            if (owner.length() > MAX_RCOI_OWNER_LENGTH) {
+                owner = owner.substring(0, MAX_RCOI_OWNER_LENGTH - 1).trim() + "\u2026";
+            }
+            if (!owner.isEmpty()) {
+                result.append(" (").append(owner).append(')');
+            }
+        }
+        return result.toString();
     }
 
     public List<String> getBleServiceUuids() {

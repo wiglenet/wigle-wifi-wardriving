@@ -421,16 +421,12 @@ public abstract class AbstractNetworkActivity extends ScreenChildActivity implem
             tv.setText(network.getCapabilities().replace("][", "]  ["));
 
             final ImageView ppImg = findViewById(R.id.passpoint_logo_net);
-            final View passpointRow = findViewById(R.id.passpoint_row);
-            if (network.isPasspoint()) {
-                ppImg.setVisibility(VISIBLE);
-                passpointRow.setVisibility(VISIBLE);
-            } else {
-                ppImg.setVisibility(GONE);
-                passpointRow.setVisibility(GONE);
-            }
+            ppImg.setVisibility(network.isPasspoint() ? VISIBLE : GONE);
+            // the passpoint flag isn't stored in the DB, so RCOI visibility can't depend on it
+            final String rcois = network.describeRcois(ListFragment.lameStatic.oui);
+            findViewById(R.id.passpoint_row).setVisibility(rcois.isEmpty() ? GONE : VISIBLE);
             tv = findViewById(R.id.na_rcois);
-            tv.setText(network.getRcois());
+            tv.setText(rcois);
 
             if (NetworkType.isGsmLike(network.getType())) { // cell net types  with advanced data
                 final MccMncRecord rec = GsmOperator.recordForOperator(bssid);

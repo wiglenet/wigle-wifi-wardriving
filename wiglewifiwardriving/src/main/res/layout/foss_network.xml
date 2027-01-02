@@ -270,7 +270,9 @@
                     android:layout_height="wrap_content"
                     android:layout_toEndOf="@+id/na_rcoi_label"
                     android:paddingStart="5dp"
-                    android:paddingEnd="5dp" />
+                    android:paddingEnd="5dp"
+                    android:ellipsize="end"
+                    android:maxLines="4" />
             </RelativeLayout>
             <RelativeLayout
                 android:id="@+id/survey"
